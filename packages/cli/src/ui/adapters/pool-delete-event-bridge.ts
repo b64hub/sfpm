@@ -15,7 +15,7 @@ export function attachPoolDeleteBridge(eventBus: PoolEventBus, uiBus: EventEmitt
     uiBus.emit('delete:count', {count: p.count, tag});
   });
 
-  eventBus.on('pool:org:deleted', () => {
-    uiBus.emit('delete:org:done', {tag});
+  eventBus.on('pool:org:deleted', p => {
+    uiBus.emit('delete:org:done', {tag, username: p.username});
   });
 }

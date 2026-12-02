@@ -7,6 +7,8 @@ export interface PoolDeleteRow {
   completed: number;
   /** Final deleted count — set once the tag's `delete:done` arrives. */
   deleted: number;
+  /** Usernames of orgs deleted so far, in completion order. */
+  deletedUsernames: string[];
   /** Final error messages — set once the tag's `delete:done` arrives. */
   errors: string[];
   phase: PoolDeletePhase;
@@ -33,7 +35,7 @@ const TERMINAL: Set<PoolDeletePhase> = new Set(['done', 'empty', 'failed', 'warn
 export type Action
   = | {count: number; tag: string; type: 'delete:count';}
     | {deleted: number;  errors: string[]; tag: string; type: 'delete:done';}
-    | {tag: string; type: 'delete:org:done';}
+    | {tag: string; type: 'delete:org:done'; username: string;}
     | {tag: string; type: 'delete:start';};
 
 function patchRow(rows: PoolDeleteRow[], tag: string, patch: Partial<PoolDeleteRow>): PoolDeleteRow[] {
@@ -64,7 +66,13 @@ export function reducer(state: PoolDeleteState, action: Action): PoolDeleteState
   case 'delete:org:done': {
     const row = state.rows.find(r => r.tag === action.tag);
     if (!row) return state;
-    return {...state, rows: patchRow(state.rows, action.tag, {completed: row.completed + 1})};
+    return {
+      ...state,
+      rows: patchRow(state.rows, action.tag, {
+        completed: row.completed + 1,
+        deletedUsernames: [...row.deletedUsernames, action.username],
+      }),
+    };
   }
 
   case 'delete:start': {
@@ -72,7 +80,7 @@ export function reducer(state: PoolDeleteState, action: Action): PoolDeleteState
       ...state,
       phase: 'running',
       rows: [...state.rows, {
-        completed: 0, deleted: 0, errors: [], phase: 'running', startedAt: Date.now(), tag: action.tag,
+        completed: 0, deleted: 0, deletedUsernames: [], errors: [], phase: 'running', startedAt: Date.now(), tag: action.tag,
       }],
     };
   }
