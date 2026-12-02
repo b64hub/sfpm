@@ -6,6 +6,10 @@ function onCount({count, tag}: {count: number; tag: string}) {
   console.log(`${tag}: deleting ${count} org${count === 1 ? '' : 's'}`);
 }
 
+function onOrgDone({tag, username}: {tag: string; username: string}) {
+  console.log(`${tag}: ${username} deleted`);
+}
+
 function onDone({deleted, errors, tag}: {deleted: number; errors: string[]; tag: string}) {
   console.log(errors.length > 0
     ? `${tag}: ${deleted} deleted, ${errors.length} error${errors.length === 1 ? '' : 's'}`
@@ -23,11 +27,13 @@ function onDone({deleted, errors, tag}: {deleted: number; errors: string[]; tag:
  */
 export function renderPoolDeletePlain(bus: EventEmitter): RenderHandle {
   bus.on('delete:count', onCount);
+  bus.on('delete:org:done', onOrgDone);
   bus.on('delete:done', onDone);
 
   return {
     unmount() {
       bus.off('delete:count', onCount);
+      bus.off('delete:org:done', onOrgDone);
       bus.off('delete:done', onDone);
     },
     async waitUntilExit() {
