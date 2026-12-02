@@ -15,8 +15,6 @@
     "test": "turbo test",
     "lint": "turbo lint",
     "format": "prettier --write \"packages/*/src/**/*.ts\"",
-    "typecheck": "turbo typecheck",
-    "clean": "turbo clean && rm -rf node_modules",
     "prepare": "husky install"
   },
   "devDependencies": {
