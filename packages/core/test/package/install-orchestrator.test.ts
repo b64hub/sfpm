@@ -168,6 +168,33 @@ describe('InstallOrchestrator', () => {
       expect(pkgBResult?.skipped).toBe(true);
     });
 
+    it('should skip transitive dependents of a skipped (not just failed) dependency', async () => {
+      // A -> B -> C: A fails, B is skipped (not failed), C must also be skipped.
+      mockResolution = createResolution(
+        [['pkg-a'], ['pkg-b'], ['pkg-c']],
+        {'pkg-b': ['pkg-a'], 'pkg-c': ['pkg-b']},
+      );
+
+      orchestrator = new InstallOrchestrator(
+      {resolveDependencies: vi.fn().mockReturnValue(mockResolution)} as any,
+      new PackageInstaller({} as any, mockProvider, {}, mockLogger),
+      {},
+      mockLogger,
+    );
+
+      mockInstallPackage.mockRejectedValue(new Error('Install failed'));
+
+      const result = await orchestrator.installAll(['pkg-c']);
+
+      expect(result.failedPackages).toContain('pkg-a');
+      expect(result.skippedPackages).toContain('pkg-b');
+      expect(result.skippedPackages).toContain('pkg-c');
+      expect(mockInstallPackage).toHaveBeenCalledTimes(1);
+
+      const pkgCResult = result.results.find(r => r.packageName === 'pkg-c');
+      expect(pkgCResult?.skipped).toBe(true);
+    });
+
     it('should throw DependencyError on circular dependencies', async () => {
       const circularResolution: DependencyResolution = {
         allPackages: [],
