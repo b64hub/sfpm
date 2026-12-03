@@ -90,8 +90,8 @@ importers:
         specifier: ^8.32.6
         version: 8.32.6
       '@salesforce/packaging':
-        specifier: ^5.0.34
-        version: 5.0.34(bare-buffer@3.7.3)(supports-color@8.1.1)
+        specifier: ^5.0.35
+        version: 5.0.35(bare-buffer@3.7.3)(supports-color@8.1.1)
     devDependencies:
       esbuild:
         specifier: ^0.28.2
@@ -230,8 +230,8 @@ importers:
         specifier: ^3.0.0
         version: 3.2.4
       '@salesforce/packaging':
-        specifier: ^5.0.34
-        version: 5.0.34(bare-buffer@3.7.3)(supports-color@8.1.1)
+        specifier: ^5.0.35
+        version: 5.0.35(bare-buffer@3.7.3)(supports-color@8.1.1)
       '@salesforce/source-deploy-retrieve':
         specifier: ^12.31.7
         version: 12.31.8(supports-color@8.1.1)
@@ -2693,8 +2693,8 @@ packages:
     resolution: {integrity: sha512-LXCswafab7AYmpaEvjHmpI3Ueg4dk9c/vFfHSEenVyx/dF1ABlxmf8kpVyox6iRBBh3RvM5/LkQMtXUv7iSd7w==}
     engines: {node: '>=22.0.0'}
 
-  '@salesforce/packaging@5.0.34':
-    resolution: {integrity: sha512-pnAYUDidtjaoKY+mGQSzdaJoeRfPQQIGAC91Ny0Su4IEA/QDJoHLaSGddS9wHzeCUtXvJNJmVfRKbClQjTb+Vw==}
+  '@salesforce/packaging@5.0.35':
+    resolution: {integrity: sha512-EyVcoE1GYeExSYpijRmaM5HB/4kztpi8d284zZXlJATPMqMhgsVa9YQt/56pvzC2fOmtn1nqks9U5Gx3EDD65A==}
     engines: {node: '>=22.0.0'}
 
   '@salesforce/schemas@1.10.3':
@@ -3101,6 +3101,10 @@ packages:
 
   '@typescript-eslint/types@8.70.0':
     resolution: {integrity: sha512-asTOIYhDg4zdzOScCyaytrsV3cR6B4ecPQlXw/dJIm7J/MZTtCtfVII9JD8Geh4jTCrK/Xe6cg5UevoleMcoJQ==}
+    engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@typescript-eslint/types@8.74.0':
+    resolution: {integrity: sha512-MpnMrJCVNpP1iVL8NiHkQZgQqIMBH5ewDGUPBh1pqQXwFtMFjsl1M03QcYPXmv6stCKEiF0PN7CGbU1ZbXFzEA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
   '@typescript-eslint/types@8.74.0':
@@ -10536,7 +10540,7 @@ snapshots:
     dependencies:
       '@salesforce/ts-types': 3.2.4
 
-  '@salesforce/packaging@5.0.34(bare-buffer@3.7.3)(supports-color@8.1.1)':
+  '@salesforce/packaging@5.0.35(bare-buffer@3.7.3)(supports-color@8.1.1)':
     dependencies:
       '@jsforce/jsforce-node': 3.13.4
       '@salesforce/core': 9.6.0
@@ -10545,11 +10549,11 @@ snapshots:
       '@salesforce/source-deploy-retrieve': 13.14.1(bare-buffer@3.7.3)(supports-color@8.1.1)
       '@salesforce/ts-types': 3.2.4
       '@salesforce/types': 1.9.0
-      fast-xml-parser: 5.12.0
+      fast-xml-parser: 5.12.1
       graphology: 0.26.0(graphology-types@0.24.8)
       graphology-traversal: 0.3.1(graphology-types@0.24.8)
       graphology-types: 0.24.8
-      jszip: 3.10.1
+      jszip: 3.10.2
       object-treeify: 2.1.1
       tinyglobby: 0.2.17
     transitivePeerDependencies:
@@ -10616,13 +10620,13 @@ snapshots:
       '@salesforce/core': 8.32.6
       '@salesforce/kit': 3.2.6
       '@salesforce/ts-types': 2.0.12
-      '@salesforce/types': 1.6.0
+      '@salesforce/types': 1.9.0
       fast-levenshtein: 3.0.0
       fast-xml-parser: 5.12.1
       got: 11.8.6
       graceful-fs: 4.2.11
       ignore: 5.3.2
-      jszip: 3.10.1
+      jszip: 3.10.2
       mime: 2.6.0
       minimatch: 9.0.9
       proxy-agent: 6.5.0(supports-color@8.1.1)
@@ -10637,7 +10641,7 @@ snapshots:
       '@salesforce/ts-types': 3.2.4
       '@salesforce/types': 1.9.0
       fast-levenshtein: 3.0.0
-      fast-xml-parser: 5.12.0
+      fast-xml-parser: 5.12.1
       form-data: 4.0.6
       got: 11.8.6
       graceful-fs: 4.2.11
@@ -11107,6 +11111,8 @@ snapshots:
   '@typescript-eslint/types@8.53.1': {}
 
   '@typescript-eslint/types@8.70.0': {}
+
+  '@typescript-eslint/types@8.74.0': {}
 
   '@typescript-eslint/types@8.74.0': {}
 
@@ -16041,7 +16047,7 @@ snapshots:
       picomatch: 4.0.7
       postcss: 8.5.6
       rollup: 4.56.0
-      tinyglobby: 0.2.15
+      tinyglobby: 0.2.17
     optionalDependencies:
       '@types/node': 20.19.30
       fsevents: 2.3.3
