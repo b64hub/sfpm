@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # commit the regenerated CLI README, create the tag commit and release, move rolling major tag
+  contents: write # commit the regenerated CLI README, create the tag commit and release
   id-token: write # OIDC token for npm trusted publishing (pnpm publish uses this automatically)
 
 concurrency:
@@ -22,6 +22,7 @@ jobs:
     environment: publish
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      major: ${{ steps.version.outputs.major }}
       skip: ${{ steps.version.outputs.skip }}
     steps:
       - uses: actions/checkout@v7
@@ -128,14 +129,9 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
           fi
-          
-          # Move the rolling major tag (force if it already exists)
-          git tag -f -a "$MAJOR" -m "Rolling tag for $TAG" "$TAG_SHA"
-          git push --force origin "$MAJOR"
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
-          MAJOR: ${{ steps.version.outputs.major }}
 
   verify:
     name: Verify Action Bundle Reproducibility
@@ -144,3 +140,29 @@ jobs:
     uses: ./.github/workflows/verify-action-bundle.yml
     with:
       tag: ${{ needs.release.outputs.tag }}
+
+  move-major:
+    name: Move rolling major tag
+    needs: [release, verify]
+    if: needs.release.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Only moves the rolling major tag once the rebuild-and-diff check in the
+      # `verify` job has passed, so `@v0` consumers never get an unverified bundle.
+      - name: Move the rolling major tag
+        run: |
+          set -e
+          git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f -a "$MAJOR" -m "Rolling tag for $TAG" "$TAG^{}"
+          git push --force origin "refs/tags/$MAJOR"
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+          MAJOR: ${{ needs.release.outputs.major }}

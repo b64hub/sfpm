@@ -9,7 +9,8 @@ updates:
       all-non-major:
         update-types: [minor, patch]
 
-  # Keeps the SHA pins in .github/workflows current.
+  # Keeps actions/* version tags in .github/workflows current. Workflows pin
+  # actions by tag (e.g. @v7), not by SHA.
   - package-ecosystem: github-actions
     directory: /
     schedule:

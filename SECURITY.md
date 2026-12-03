@@ -71,9 +71,10 @@ own built `dist/` output via each package's `main` field in package.json. Theref
 the bundle, check out the tag's parent commit (`git checkout vX.Y.Z^`), use Node 22
 with the pinned pnpm (`corepack enable`), then run `pnpm install --frozen-lockfile`,
 `pnpm build`, and `node scripts/build-action-bundle.mjs`, then diff the result against
-`git show vX.Y.Z:packages/actions/bundle`. Byte-identical output is not yet a proven
-guarantee — it is only established once a reproducibility-verification CI workflow
-exists and passes. Both the bundle source and the build script are reviewable.
+`git show vX.Y.Z:packages/actions/bundle`. This is exactly what `.github/workflows/verify-action-bundle.yml`
+does on every release, after publishing and tagging; the rolling `v0` major tag is
+only moved once that job passes. Both the bundle source and the build script are
+reviewable.
 
 At action runtime, nothing is installed or fetched, and no dependency lifecycle
 scripts run. Building (at release time) runs the toolchain: `pnpm install` executes
