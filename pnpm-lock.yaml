@@ -87,8 +87,8 @@ importers:
         specifier: workspace:^0.2.0
         version: link:../validation
       '@salesforce/core':
-        specifier: ^8.32.6
-        version: 8.32.6
+        specifier: ^9.6.0
+        version: 9.6.0
       '@salesforce/packaging':
         specifier: ^5.0.34
         version: 5.0.34(bare-buffer@3.7.3)(supports-color@8.1.1)
@@ -139,8 +139,8 @@ importers:
         specifier: ^0.5.1
         version: 0.5.9
       '@salesforce/core':
-        specifier: ^8.32.6
-        version: 8.32.6
+        specifier: ^9.6.0
+        version: 9.6.0
       boxen:
         specifier: ^8.0.1
         version: 8.0.1
@@ -224,8 +224,8 @@ importers:
         specifier: ^8.4.26
         version: 8.4.26
       '@salesforce/core':
-        specifier: ^8.32.6
-        version: 8.32.6
+        specifier: ^9.6.0
+        version: 9.6.0
       '@salesforce/kit':
         specifier: ^3.0.0
         version: 3.2.4
@@ -297,8 +297,8 @@ importers:
         specifier: workspace:^0.4.0
         version: link:../core
       '@salesforce/core':
-        specifier: ^8.32.6
-        version: 8.32.6
+        specifier: ^9.6.0
+        version: 9.6.0
       '@salesforce/source-deploy-retrieve':
         specifier: ^12.31.7
         version: 12.31.8(supports-color@8.1.1)
@@ -335,8 +335,8 @@ importers:
         specifier: workspace:^0.4.0
         version: link:../core
       '@salesforce/core':
-        specifier: ^8.32.6
-        version: 8.32.6
+        specifier: ^9.6.0
+        version: 9.6.0
       '@salesforce/kit':
         specifier: ^3.0.0
         version: 3.2.4
@@ -354,8 +354,8 @@ importers:
         specifier: workspace:^0.4.0
         version: link:../core
       '@salesforce/core':
-        specifier: ^8.32.6
-        version: 8.32.6
+        specifier: ^9.6.0
+        version: 9.6.0
       fs-extra:
         specifier: ^11.3.3
         version: 11.4.1
@@ -10545,7 +10545,7 @@ snapshots:
       '@salesforce/source-deploy-retrieve': 13.14.1(bare-buffer@3.7.3)(supports-color@8.1.1)
       '@salesforce/ts-types': 3.2.4
       '@salesforce/types': 1.9.0
-      fast-xml-parser: 5.12.0
+      fast-xml-parser: 5.12.1
       graphology: 0.26.0(graphology-types@0.24.8)
       graphology-traversal: 0.3.1(graphology-types@0.24.8)
       graphology-types: 0.24.8
@@ -10637,7 +10637,7 @@ snapshots:
       '@salesforce/ts-types': 3.2.4
       '@salesforce/types': 1.9.0
       fast-levenshtein: 3.0.0
-      fast-xml-parser: 5.12.0
+      fast-xml-parser: 5.12.1
       form-data: 4.0.6
       got: 11.8.6
       graceful-fs: 4.2.11
