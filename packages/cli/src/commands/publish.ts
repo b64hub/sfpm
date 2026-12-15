@@ -39,6 +39,8 @@ export default class Publish extends SfpmCommand {
       ? provider.getAllPackageNames()
       : packages
 
+    const failedPackages: string[] = []
+
     for (const name of packageNames) {
       const packageDir = provider.getPackageDir(name)
       if (!packageDir) {
@@ -59,10 +61,27 @@ export default class Publish extends SfpmCommand {
 
       this.log(`Publishing ${name} from ${distDir}`)
       try {
-        execSync(cmd, {cwd: distDir, stdio: 'inherit'})
-      } catch {
-        this.error(`Failed to publish ${name}`, {exit: 1})
+        const output = execSync(cmd, {cwd: distDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']})
+        if (output.trim()) this.log(output.trim())
+      } catch (error) {
+        const {stderr, stdout} = error as {stderr?: string; stdout?: string}
+        const combined = `${stdout ?? ''}\n${stderr ?? ''}`
+
+        // "Already published" means the version wasn't bumped — expected in
+        // steady state, not a failure. Only genuine errors abort the package.
+        if (/previously published versions|EPUBLISHCONFLICT/i.test(combined)) {
+          this.warn(`${name} is already published at this version. Skipping.`)
+          continue
+        }
+
+        this.warn(`Failed to publish ${name}`)
+        if (combined.trim()) this.warn(combined.trim())
+        failedPackages.push(name)
       }
+    }
+
+    if (failedPackages.length > 0) {
+      this.error(`Publish failed for: ${failedPackages.join(', ')}`, {exit: 1})
     }
   }
 }
