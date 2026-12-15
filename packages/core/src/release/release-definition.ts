@@ -1,4 +1,4 @@
-import yaml from 'js-yaml';
+import {dump as yamlDump, load as yamlLoad} from 'js-yaml';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {z} from 'zod';
@@ -93,7 +93,7 @@ export const RELEASE_DIR = 'release';
 export function readReleaseDefinition(filePath: string): ReleaseDefinition {
   const content = readFileSync(filePath, 'utf8');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const parsed: any = yaml.load(content);
+  const parsed: any = yamlLoad(content);
 
   const result = ReleaseDefinitionSchema.safeParse(parsed);
   if (!result.success) {
@@ -113,7 +113,6 @@ export function readReleaseDefinition(filePath: string): ReleaseDefinition {
  */
 export function writeReleaseDefinition(filePath: string, def: ReleaseDefinition): void {
   mkdirSync(dirname(filePath), {recursive: true});
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const yamlStr: string = (yaml as any).dump(def, {noRefs: true, sortKeys: false});
+  const yamlStr: string = yamlDump(def, {noRefs: true, sortKeys: false});
   writeFileSync(filePath, yamlStr, 'utf8');
 }
