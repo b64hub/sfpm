@@ -45,7 +45,7 @@
     "@types/pino-pretty": "^5.0.0",
     "@types/react": "^19.3.3",
     "chai": "^4",
-    "mocha": "^10",
+    "mocha": "^11",
     "oclif": "^6",
     "shx": "^0.4.0"
   },
