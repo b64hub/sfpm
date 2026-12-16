@@ -279,7 +279,7 @@ export default class ArtifactService {
 
       /* eslint-disable camelcase */
       const artifactData = {
-        Checksum__c: source?.sourceHash,
+        Checksum__c: source?.sourceHash || '',
         Commit_Id__c: source?.commit || '',
         Name: sfpmPackage.name,
         Tag__c: source?.tag || `${sfpmPackage.name}@${sfpmPackage.version}`,
