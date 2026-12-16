@@ -15,6 +15,7 @@ describe('build --validation flag', () => {
   })
 
   it('does not claim boolean --no-validation negation support', () => {
-    expect(Build.flags.validation.allowNo).to.not.equal(true)
+    // `allowNo` only exists on boolean flags; a string flag's type never carries it.
+    expect('allowNo' in Build.flags.validation).to.equal(false)
   })
 })
