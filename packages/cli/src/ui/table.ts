@@ -12,6 +12,7 @@ const STATUS_STYLES: Record<string, (text: string) => string> = {
   cancelled: chalk.gray,
   completed: chalk.green,
   error: chalk.red,
+  failed: chalk.red,
   polling: chalk.yellow,
   starting: chalk.cyan,
 };

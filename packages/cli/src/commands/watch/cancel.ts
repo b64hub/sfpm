@@ -1,5 +1,5 @@
 import {WatcherStateStore} from '@b64hub/sfpm-core';
-import {Args, Flags} from '@oclif/core';
+import {Args} from '@oclif/core';
 
 import SfpmCommand from '../../sfpm-command.js';
 
@@ -11,12 +11,9 @@ export default class WatchCancel extends SfpmCommand {
   static override examples = [
     '<%= config.bin %> watch cancel 1234567890-abc123',
   ];
-  static override flags = {
-    json: Flags.boolean({description: 'output as JSON'}),
-  };
 
-  public async execute(): Promise<void> {
-    const {args, flags} = await this.parse(WatchCancel);
+  public async execute(): Promise<{cancelled: true; id: string; pid: number | undefined}> {
+    const {args} = await this.parse(WatchCancel);
     const projectDir = process.env.SFPM_PROJECT_DIR || process.cwd();
     const store = new WatcherStateStore(projectDir);
 
@@ -39,10 +36,10 @@ export default class WatchCancel extends SfpmCommand {
     state.updatedAt = Date.now();
     await store.update(args.id, state);
 
-    if (flags.json) {
-      this.logJson({cancelled: true, id: args.id, pid: state.watcherPid});
-    } else {
+    if (this.outputMode !== 'json') {
       this.log(`Cancelled watcher ${args.id}${state.watcherPid ? ` (PID ${state.watcherPid})` : ''}`);
     }
+
+    return {cancelled: true, id: args.id, pid: state.watcherPid};
   }
 }
