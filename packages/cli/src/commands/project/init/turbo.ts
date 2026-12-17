@@ -20,7 +20,6 @@ export default class InitTurbo extends SfpmCommand {
     '<%= config.bin %> project init turbo --json',
   ]
   static override flags = {
-    json: Flags.boolean({description: 'output result as JSON'}),
     migrate: Flags.boolean({
       char: 'm',
       description: 'migrate from an existing sfdx-project.json',
@@ -40,15 +39,16 @@ export default class InitTurbo extends SfpmCommand {
     }),
   }
 
-  public async execute(): Promise<void> {
+  public async execute(): Promise<unknown> {
     const {flags} = await this.parse(InitTurbo)
+    const isJson = this.outputMode === 'json'
     const projectDir = process.env.SFPM_PROJECT_DIR || process.cwd()
 
     // Determine mode: migrate or fresh scaffold
     let shouldMigrate = flags.migrate
     const hasSfdxProject = fs.existsSync(path.join(projectDir, 'sfdx-project.json'))
 
-    if (!flags.json && !flags.yes && hasSfdxProject && !shouldMigrate) {
+    if (!isJson && !flags.yes && hasSfdxProject && !shouldMigrate) {
       shouldMigrate = await confirm({
         default: true,
         message: 'Found existing sfdx-project.json. Migrate packages to workspace format?',
@@ -61,7 +61,7 @@ export default class InitTurbo extends SfpmCommand {
       npmScope = this.detectNpmScope(projectDir)
     }
 
-    if (!npmScope && !flags.json && !flags.yes) {
+    if (!npmScope && !isJson && !flags.yes) {
       npmScope = await input({
         message: 'npm scope for package names (e.g., @myorg):',
         validate(value: string) {
@@ -86,7 +86,7 @@ export default class InitTurbo extends SfpmCommand {
 
     // Resolve workspace directory for migration
     let workspaceDir = flags['workspace-dir']
-    if (shouldMigrate && !workspaceDir && !flags.json && !flags.yes) {
+    if (shouldMigrate && !workspaceDir && !isJson && !flags.yes) {
       const choice = await select({
         choices: [
           {description: 'Keep package directories where they are', name: 'Keep original paths', value: ''},
@@ -105,7 +105,7 @@ export default class InitTurbo extends SfpmCommand {
 
     // Prompt for source directories to include in turbo build inputs (fresh scaffold only)
     let turboInputs: string[] | undefined
-    if (!shouldMigrate && !flags.json && !flags.yes) {
+    if (!shouldMigrate && !isJson && !flags.yes) {
       const topLevelDirs = this.getTopLevelDirectories(projectDir)
       if (topLevelDirs.length > 0) {
         const selected = await checkbox({
@@ -123,7 +123,7 @@ export default class InitTurbo extends SfpmCommand {
     }
 
     // Show plan before executing
-    if (!flags.json && !flags.yes) {
+    if (!isJson && !flags.yes) {
       this.log('')
       this.log(chalk.bold('  Workspace setup plan:'))
       this.log(`    Mode:            ${shouldMigrate ? chalk.cyan('migrate from sfdx-project.json') : chalk.cyan('fresh scaffold')}`)
@@ -145,7 +145,7 @@ export default class InitTurbo extends SfpmCommand {
       }
     }
 
-    const spinner = flags.json ? undefined : ora('Initializing workspace...').start()
+    const spinner = isJson ? undefined : ora('Initializing workspace...').start()
 
     try {
       const initializer = new WorkspaceInitializer(this.sfpmLogger)
@@ -169,9 +169,8 @@ export default class InitTurbo extends SfpmCommand {
 
       spinner?.succeed('Workspace initialized')
 
-      if (flags.json) {
-        this.logJson(result)
-        return
+      if (isJson) {
+        return result
       }
 
       // Display results
@@ -219,12 +218,9 @@ export default class InitTurbo extends SfpmCommand {
       this.log(`    2. ${chalk.dim('sfpm sync --turbo')}         ${chalk.dim('# generate sfdx-project.json from package.json files')}`)
       this.log(`    3. ${chalk.dim('turbo run sfpm:build')}       ${chalk.dim('# build all packages')}`)
       this.log('')
+      return result
     } catch (error) {
       spinner?.fail('Initialization failed')
-
-      if (flags.json) {
-        this.logJson({error: (error as Error).message, success: false})
-      }
 
       if (error instanceof Error) {
         this.error(error.message, {exit: 1})

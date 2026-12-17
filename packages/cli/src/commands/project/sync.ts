@@ -13,15 +13,15 @@ export default class Sync extends SfpmCommand {
   ]
   static override flags = {
     'api-version': Flags.string({description: 'Override Salesforce API version (e.g., 63.0)'}),
-    json: Flags.boolean({description: 'output result as JSON'}),
   }
 
-  public async execute(): Promise<void> {
+  public async execute(): Promise<unknown> {
     const {flags} = await this.parse(Sync)
+    const isJson = this.outputMode === 'json'
 
     const projectDir = process.env.SFPM_PROJECT_DIR || process.cwd()
 
-    const spinner = flags.json ? undefined : ora('Syncing workspace...').start()
+    const spinner = isJson ? undefined : ora('Syncing workspace...').start()
 
     try {
       // Load project-level settings from sfpm.config.ts
@@ -40,9 +40,8 @@ export default class Sync extends SfpmCommand {
 
       spinner?.succeed('Workspace synced')
 
-      if (flags.json) {
-        this.logJson(result)
-        return
+      if (isJson) {
+        return result
       }
 
       // Display results
@@ -64,12 +63,9 @@ export default class Sync extends SfpmCommand {
       }
 
       this.log('')
+      return result
     } catch (error) {
       spinner?.fail('Sync failed')
-
-      if (flags.json) {
-        this.logJson({error: (error as Error).message, success: false})
-      }
 
       if (error instanceof Error) {
         this.error(error.message, {exit: 1})
