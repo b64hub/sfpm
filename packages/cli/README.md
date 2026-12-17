@@ -186,10 +186,10 @@ check the status of async build watchers
 
 ```
 USAGE
-  $ sfpm build status [--log-level trace|debug|info|warn|error] [--plain | --json] [--poll]
+  $ sfpm build status [--json | --plain] [--log-level trace|debug|info|warn|error] [--poll]
 
 FLAGS
-  --json                output as JSON
+  --json                output result as JSON
   --log-level=<option>  [default: error, env: SFPM_LOG_LEVEL] diagnostic log level
                         <options: trace|debug|info|warn|error>
   --plain               non-interactive output (no spinners or cursor movement)
@@ -361,7 +361,7 @@ Create a new package
 
 ```
 USAGE
-  $ sfpm package create [--log-level trace|debug|info|warn|error] [--plain | --json] [-d <value>] [-n <value>]
+  $ sfpm package create [--json | --plain] [--log-level trace|debug|info|warn|error] [-d <value>] [-n <value>]
     [--org-dependent] [--package-path <value>] [-p <value>] [-s <value>] [-t unlocked|source|data]
 
 FLAGS
@@ -371,7 +371,7 @@ FLAGS
   -s, --scope=<value>         npm scope for the package (e.g., "@myorg")
   -t, --type=<option>         package type
                               <options: unlocked|source|data>
-      --json                  output as JSON for CI/CD
+      --json                  output result as JSON
       --log-level=<option>    [default: error, env: SFPM_LOG_LEVEL] diagnostic log level
                               <options: trace|debug|info|warn|error>
       --org-dependent         create as org-dependent unlocked package
@@ -943,7 +943,7 @@ Initialize a turbo-native workspace for SFPM packages
 
 ```
 USAGE
-  $ sfpm project init turbo [--log-level trace|debug|info|warn|error] [--plain | --json] [-m] [--npm-scope <value>]
+  $ sfpm project init turbo [--json | --plain] [--log-level trace|debug|info|warn|error] [-m] [--npm-scope <value>]
     [--package-manager pnpm|npm|yarn] [--workspace-dir <value>] [-y]
 
 FLAGS
@@ -981,7 +981,7 @@ Generate sfdx-project.json from workspace package.json files
 
 ```
 USAGE
-  $ sfpm project sync [--log-level trace|debug|info|warn|error] [--plain | --json] [--api-version <value>]
+  $ sfpm project sync [--json | --plain] [--log-level trace|debug|info|warn|error] [--api-version <value>]
 
 FLAGS
   --api-version=<value>  Override Salesforce API version (e.g., 63.0)
@@ -1187,13 +1187,13 @@ cancel a running watcher by killing its process
 
 ```
 USAGE
-  $ sfpm watch cancel ID [--log-level trace|debug|info|warn|error] [--plain | --json]
+  $ sfpm watch cancel ID [--json | --plain] [--log-level trace|debug|info|warn|error]
 
 ARGUMENTS
   ID  watcher ID to cancel
 
 FLAGS
-  --json                output as JSON
+  --json                output result as JSON
   --log-level=<option>  [default: error, env: SFPM_LOG_LEVEL] diagnostic log level
                         <options: trace|debug|info|warn|error>
   --plain               non-interactive output (no spinners or cursor movement)
@@ -1213,10 +1213,10 @@ remove completed, errored, and orphaned watcher state files
 
 ```
 USAGE
-  $ sfpm watch clean [--log-level trace|debug|info|warn|error] [--plain | --json] [--type build|deploy|test]
+  $ sfpm watch clean [--json | --plain] [--log-level trace|debug|info|warn|error] [--type build|deploy|test]
 
 FLAGS
-  --json                output as JSON
+  --json                output result as JSON
   --log-level=<option>  [default: error, env: SFPM_LOG_LEVEL] diagnostic log level
                         <options: trace|debug|info|warn|error>
   --plain               non-interactive output (no spinners or cursor movement)
@@ -1242,11 +1242,11 @@ check the status of async watcher jobs
 
 ```
 USAGE
-  $ sfpm watch status [--log-level trace|debug|info|warn|error] [--plain | --json] [--poll] [--type
+  $ sfpm watch status [--json | --plain] [--log-level trace|debug|info|warn|error] [--poll] [--type
     build|deploy|test]
 
 FLAGS
-  --json                output as JSON
+  --json                output result as JSON
   --log-level=<option>  [default: error, env: SFPM_LOG_LEVEL] diagnostic log level
                         <options: trace|debug|info|warn|error>
   --plain               non-interactive output (no spinners or cursor movement)
