@@ -82,6 +82,7 @@ export class BuildPollingStrategy implements PollingStrategy<BuildWatcherPayload
             packageName: target.packageName,
             packageVersionId: status.SubscriberPackageVersionId ?? undefined,
             status: 'Success',
+            versionNumber: status.VersionNumber ?? undefined,
           });
           continue;
         }
@@ -97,6 +98,7 @@ export class BuildPollingStrategy implements PollingStrategy<BuildWatcherPayload
             packageName: target.packageName,
             packageVersionId: status.SubscriberPackageVersionId ?? undefined,
             status: 'Error',
+            versionNumber: status.VersionNumber ?? undefined,
           });
           anyFailed = true;
           continue;

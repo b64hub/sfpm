@@ -51,6 +51,7 @@ describe('BuildPollingStrategy', () => {
         HasPassedCodeCoverageCheck: true,
         Status: 'Success',
         SubscriberPackageVersionId: '04tXXXXXXXXXXXXXXX',
+        VersionNumber: '1.2.0.3',
       } as any);
 
       const result = await strategy.poll(mockConnection, {
@@ -62,6 +63,7 @@ describe('BuildPollingStrategy', () => {
         expect(result.result.packages).toHaveLength(1);
         expect(result.result.packages[0].codeCoverage).toBe(85);
         expect(result.result.packages[0].status).toBe('Success');
+        expect(result.result.packages[0].versionNumber).toBe('1.2.0.3');
       }
     });
 
@@ -87,6 +89,7 @@ describe('BuildPollingStrategy', () => {
         Error: ['Apex compile error'],
         Status: 'Error',
         SubscriberPackageVersionId: '04tXXX',
+        VersionNumber: '1.2.0.4',
       } as any);
 
       const result = await strategy.poll(mockConnection, {
@@ -97,6 +100,7 @@ describe('BuildPollingStrategy', () => {
       if (result.status === 'failed') {
         expect(result.error).toContain('my-pkg');
         expect(result.result.packages[0].error).toContain('Apex compile error');
+        expect(result.result.packages[0].versionNumber).toBe('1.2.0.4');
       }
     });
 

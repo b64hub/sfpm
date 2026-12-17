@@ -158,6 +158,7 @@ export interface BuildWatcherPackageResult {
   packageName: string;
   packageVersionId?: string;
   status: 'Error' | 'Success' | 'TimedOut';
+  versionNumber?: string;
 }
 
 /**
