@@ -72,7 +72,6 @@ export default class PackageCreate extends SfpmCommand {
   ]
   static override flags = {
     devhub: Flags.string({char: 'd', description: 'DevHub org username (required for unlocked packages)'}),
-    json: Flags.boolean({description: 'output as JSON for CI/CD'}),
     name: Flags.string({char: 'n', description: 'package name (without npm scope)'}),
     'org-dependent': Flags.boolean({description: 'create as org-dependent unlocked package'}),
     'package-path': Flags.string({description: 'path to the package directory, relative to the project root (default: workspace packages dir + package name)'}),
@@ -88,7 +87,7 @@ export default class PackageCreate extends SfpmCommand {
   public async execute(): Promise<PackageCreateResult | void> {
     const {flags} = await this.parse(PackageCreate)
 
-    const isInteractive = !flags.json
+    const isInteractive = this.outputMode !== 'json'
 
     const logger = this.sfpmLogger
 
@@ -163,8 +162,7 @@ export default class PackageCreate extends SfpmCommand {
       packageType,
     }
 
-    if (flags.json) {
-      this.logJson(result)
+    if (this.outputMode === 'json') {
       return result
     }
 

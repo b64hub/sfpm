@@ -19,47 +19,44 @@ export default class WatchStatus extends SfpmCommand {
     '<%= config.bin %> watch status --json',
   ];
   static override flags = {
-    json: Flags.boolean({description: 'output as JSON'}),
     poll: Flags.boolean({description: 'poll Salesforce directly for current status'}),
     type: Flags.string({description: 'filter by job type (build, deploy, test)', options: ['build', 'deploy', 'test']}),
   };
 
-  public async execute(): Promise<void> {
+  public async execute(): Promise<{watchers: unknown[]}> {
     const {flags} = await this.parse(WatchStatus);
     const projectDir = process.env.SFPM_PROJECT_DIR || process.cwd();
     const store = new WatcherStateStore(projectDir);
     const jobType = flags.type as undefined | WatcherJobType;
+    const isJson = this.outputMode === 'json';
 
     const entries = await store.list(jobType);
 
     if (entries.length === 0) {
-      if (flags.json) {
-        this.logJson({watchers: []});
-      } else {
+      if (!isJson) {
         this.log(jobType ? `No active ${jobType} watchers.` : 'No active watchers.');
       }
 
-      return;
+      return {watchers: []};
     }
 
     if (flags.poll) {
-      await this.pollEntries(entries, store, flags.json);
-      return;
+      const rows = await this.pollEntries(entries, store, isJson);
+      return {watchers: rows};
     }
 
-    if (flags.json) {
-      this.logJson({watchers: entries.map(e => toJsonRow(e.id, e.state))});
-      return;
+    if (!isJson) {
+      this.printWatcherTable(entries);
     }
 
-    this.printWatcherTable(entries);
+    return {watchers: entries.map(e => toJsonRow(e.id, e.state))};
   }
 
   private async pollEntries(
     entries: Array<{id: string; state: WatcherState}>,
     store: WatcherStateStore,
     jsonMode?: boolean,
-  ): Promise<void> {
+  ): Promise<Array<{error: string; id: string; status: string; type: string}>> {
     const rows: Array<{error: string; id: string; status: string; type: string}> = [];
 
     for (const entry of entries) {
@@ -90,34 +87,34 @@ export default class WatchStatus extends SfpmCommand {
           await store.update(entry.id, entry.state);
         }
       } catch (error) {
+        // Report poll/auth failures as 'failed' so consumers checking pending/failed don't treat them as a pass.
         rows.push({
           error: error instanceof Error ? error.message : String(error),
           id: truncate(entry.id, 20),
-          status: 'error',
+          status: 'failed',
           type: entry.state.jobType,
         });
       }
     }
 
-    if (jsonMode) {
-      this.logJson({watchers: rows});
-      return;
+    if (!jsonMode) {
+      printTable({
+        borderStyle: 'headers-only-with-underline',
+        columns: [
+          {key: 'id', name: 'ID'},
+          {key: 'type', name: 'Type'},
+          {key: 'status', name: 'Status'},
+          {key: 'error', name: 'Error'},
+        ],
+        data: rows.map(r => ({
+          ...r,
+          error: r.error ? truncate(r.error, 50) : '',
+          status: colorizeStatus(r.status),
+        })),
+      });
     }
 
-    printTable({
-      borderStyle: 'headers-only-with-underline',
-      columns: [
-        {key: 'id', name: 'ID'},
-        {key: 'type', name: 'Type'},
-        {key: 'status', name: 'Status'},
-        {key: 'error', name: 'Error'},
-      ],
-      data: rows.map(r => ({
-        ...r,
-        error: r.error ? truncate(r.error, 50) : '',
-        status: colorizeStatus(r.status),
-      })),
-    });
+    return rows;
   }
 
   private printWatcherTable(entries: Array<{id: string; state: WatcherState}>): void {

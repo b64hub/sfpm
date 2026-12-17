@@ -340,7 +340,9 @@ export default class Build extends SfpmCommand {
   }
 
   private async handleValidationResultsAsync(pendingValidations: PendingValidationDescriptor[], resolved: ResolvedBuildFlags): Promise<void> {
-    this.log(chalk.yellow('\nValidation results will be available asynchronously.'));
+    if (resolved.mode !== 'json') {
+      this.log(chalk.yellow('\nValidation results will be available asynchronously.'));
+    }
 
     const payload: BuildWatcherPayload = {
       ...(resolved.autoCreatedBuildOrg && {
@@ -363,16 +365,10 @@ export default class Build extends SfpmCommand {
       watcherStatus: 'starting',
     };
 
-    const {id, pid} = await forkWatcher(state, validationRunnerScript());
+    const {pid} = await forkWatcher(state, validationRunnerScript());
     const pkgNames = pendingValidations.map(pv => pv.packageName).join(', ');
 
-    if (resolved.mode === 'json') {
-      this.logJson({
-        packages: pkgNames,
-        stateId: id,
-        watcherPid: pid,
-      });
-    } else {
+    if (resolved.mode !== 'json') {
       this.log(chalk.yellow(`\nValidation watcher started ${chalk.dim(`(PID ${pid})`)} for: ${chalk.bold(pkgNames)}`));
       this.log(chalk.dim('Run \'sfpm watch status\' to check progress.'));
     }

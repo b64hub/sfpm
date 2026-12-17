@@ -11,11 +11,10 @@ export default class WatchClean extends SfpmCommand {
     '<%= config.bin %> watch clean --json',
   ];
   static override flags = {
-    json: Flags.boolean({description: 'output as JSON'}),
     type: Flags.string({description: 'only clean watchers of this type', options: ['build', 'deploy', 'test']}),
   };
 
-  public async execute(): Promise<void> {
+  public async execute(): Promise<{removed: number}> {
     const {flags} = await this.parse(WatchClean);
     const projectDir = process.env.SFPM_PROJECT_DIR || process.cwd();
     const store = new WatcherStateStore(projectDir);
@@ -23,10 +22,10 @@ export default class WatchClean extends SfpmCommand {
 
     const removed = await store.removeStale(jobType);
 
-    if (flags.json) {
-      this.logJson({removed});
-    } else {
+    if (this.outputMode !== 'json') {
       this.log(`Removed ${removed} stale watcher state file(s).`);
     }
+
+    return {removed};
   }
 }
