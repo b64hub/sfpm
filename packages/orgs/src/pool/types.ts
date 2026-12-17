@@ -3,6 +3,7 @@ import type {Logger} from '@b64hub/sfpm-core';
 import {OrgTypes} from '@salesforce/core';
 
 import type {PoolOrg} from '../org/pool-org.js';
+import type {PoolStage} from '../org/types.js';
 
 /**
  * Config-friendly pool type — accepts plain strings so users
@@ -151,6 +152,9 @@ export interface PoolOrgAuthenticator {
 
   /** Authenticate to an org (auth URL first, JWT fallback). */
   login(org: PoolOrg): Promise<void>;
+
+  /** Reset local + remote source tracking for a claimed org against the project in cwd. No-op if the org doesn't support tracking. */
+  resetSourceTracking?(org: PoolOrg): Promise<void>;
 }
 
 /**
@@ -160,6 +164,7 @@ export interface PoolOrgAuthenticator {
  * in order after a successful claim. Common actions include:
  * - Authentication (`authenticator.login`)
  * - Source tracking setup (`authenticator.enableSourceTracking`)
+ * - Source tracking reset (`authenticator.resetSourceTracking`)
  * - Sharing via email (`devHub.shareOrg`)
  *
  * The caller (CLI, factory, actions) composes the appropriate set of
@@ -212,8 +217,12 @@ export interface PoolFetchOptions {
  * Options for deleting orgs from a pool.
  */
 export interface PoolDeleteOptions {
-  /** Only delete orgs with 'InProgress' stage */
-  inProgressOnly?: boolean;
+  /**
+   * Stages to exclude from deletion (e.g. protect orgs currently
+   * `Assigned` to a developer). Defaults to none — every stage is
+   * deletable unless explicitly excluded.
+   */
+  excludeStages?: PoolStage[];
   /** Only delete orgs owned by the current user */
   myPool?: boolean;
 }

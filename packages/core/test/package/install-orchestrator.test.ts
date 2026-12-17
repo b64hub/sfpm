@@ -35,6 +35,13 @@ function createMockProvider(): any {
   };
 }
 
+function createGraph(resolution: DependencyResolution): any {
+  return {
+    getDirectDependents: vi.fn().mockReturnValue([]),
+    resolveDependencies: vi.fn().mockReturnValue(resolution),
+  };
+}
+
 function createResolution(
   levels: string[][],
   deps: Record<string, string[]> = {},
@@ -161,6 +168,33 @@ describe('InstallOrchestrator', () => {
       expect(pkgBResult?.skipped).toBe(true);
     });
 
+    it('should skip transitive dependents of a skipped (not just failed) dependency', async () => {
+      // A -> B -> C: A fails, B is skipped (not failed), C must also be skipped.
+      mockResolution = createResolution(
+        [['pkg-a'], ['pkg-b'], ['pkg-c']],
+        {'pkg-b': ['pkg-a'], 'pkg-c': ['pkg-b']},
+      );
+
+      orchestrator = new InstallOrchestrator(
+      {resolveDependencies: vi.fn().mockReturnValue(mockResolution)} as any,
+      new PackageInstaller({} as any, mockProvider, {}, mockLogger),
+      {},
+      mockLogger,
+    );
+
+      mockInstallPackage.mockRejectedValue(new Error('Install failed'));
+
+      const result = await orchestrator.installAll(['pkg-c']);
+
+      expect(result.failedPackages).toContain('pkg-a');
+      expect(result.skippedPackages).toContain('pkg-b');
+      expect(result.skippedPackages).toContain('pkg-c');
+      expect(mockInstallPackage).toHaveBeenCalledTimes(1);
+
+      const pkgCResult = result.results.find(r => r.packageName === 'pkg-c');
+      expect(pkgCResult?.skipped).toBe(true);
+    });
+
     it('should throw DependencyError on circular dependencies', async () => {
       const circularResolution: DependencyResolution = {
         allPackages: [],
@@ -199,6 +233,28 @@ describe('InstallOrchestrator', () => {
       expect(result.results).toHaveLength(1);
       expect(result.results[0].packageName).toBe('pkg-b');
       expect(mockInstallPackage).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('regression tests', () => {
+    it('should run regression test lookup for installed packages when regressionTest is enabled', async () => {
+      const graph = createGraph(mockResolution);
+      const regressionOrchestrator = InstallOrchestrator.forArtifact(
+        {} as any, mockProvider, graph, {regressionTest: true}, mockLogger,
+      );
+
+      await regressionOrchestrator.installAll(['pkg-a', 'pkg-b']);
+
+      expect(graph.getDirectDependents).toHaveBeenCalledWith(['pkg-a', 'pkg-b']);
+    });
+
+    it('should not run regression test lookup when regressionTest is not enabled', async () => {
+      const graph = createGraph(mockResolution);
+      const plainOrchestrator = InstallOrchestrator.forArtifact({} as any, mockProvider, graph, {}, mockLogger);
+
+      await plainOrchestrator.installAll(['pkg-a', 'pkg-b']);
+
+      expect(graph.getDirectDependents).not.toHaveBeenCalled();
     });
   });
 

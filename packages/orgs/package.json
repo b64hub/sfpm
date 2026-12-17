@@ -1,6 +1,6 @@
 {
   "name": "@b64hub/sfpm-orgs",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Org management, pool provisioning, and validation/pooling lifecycle stages for SFPM",
   "type": "module",
   "scripts": {
@@ -18,8 +18,9 @@
   "license": "MIT",
   "dependencies": {
     "@b64hub/sfpm-core": "workspace:^0.4.0",
-    "@salesforce/core": "^8.31.0",
-    "@salesforce/kit": "^3.0.0"
+    "@salesforce/core": "^9.8.1",
+    "@salesforce/kit": "^4.0.12",
+    "@salesforce/source-tracking": "^8.1.17"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -42,15 +42,27 @@ function RunningIcon() {
   return <Text color='yellow'>{frame}</Text>;
 }
 
-function DeleteRow({completed, deleted, errors, phase, tag, total}: PoolDeleteRow) {
+function DeletedOrgList({usernames}: {usernames: string[]}) {
+  if (usernames.length === 0) return null;
+  return (
+    <Box flexDirection='column' marginLeft={TAG_COL + 2}>
+      {usernames.map(u => <Text dimColor key={u}>· {u}</Text>)}
+    </Box>
+  );
+}
+
+function DeleteRow({completed, deleted, deletedUsernames, errors, phase, tag, total}: PoolDeleteRow) {
   const tagNode = <Box width={TAG_COL}><Text wrap='truncate'>{tag}</Text></Box>;
 
   if (phase === 'running') {
     return (
-      <Box gap={1}>
-        <RunningIcon />
-        {tagNode}
-        <Text dimColor>{total === undefined ? 'querying...' : `deleting ${completed}/${total}`}</Text>
+      <Box flexDirection='column'>
+        <Box gap={1}>
+          <RunningIcon />
+          {tagNode}
+          <Text dimColor>{total === undefined ? 'querying...' : `deleting ${completed}/${total}`}</Text>
+        </Box>
+        <DeletedOrgList usernames={deletedUsernames} />
       </Box>
     );
   }
@@ -74,10 +86,13 @@ function DeleteRow({completed, deleted, errors, phase, tag, total}: PoolDeleteRo
       : `deleted ${deleted} org(s)`;
 
   return (
-    <Box gap={1}>
-      <Text color={color}>{icon}</Text>
-      {tagNode}
-      <Text dimColor>{summary}</Text>
+    <Box flexDirection='column'>
+      <Box gap={1}>
+        <Text color={color}>{icon}</Text>
+        {tagNode}
+        <Text dimColor>{summary}</Text>
+      </Box>
+      <DeletedOrgList usernames={deletedUsernames} />
     </Box>
   );
 }

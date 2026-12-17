@@ -388,7 +388,7 @@ export class Orchestrator<TResult> {
     }
 
     return level.filter(node => {
-      const hasFailedDep = [...node.dependencies].some(dep => tracker.failedPackages.has(dep.name));
+      const hasFailedDep = [...node.dependencies].some(dep => tracker.failedPackages.has(dep.name) || tracker.skippedPackages.has(dep.name));
       if (!hasFailedDep) return true;
 
       tracker.skippedPackages.add(node.name);

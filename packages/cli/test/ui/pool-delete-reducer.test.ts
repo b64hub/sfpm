@@ -25,7 +25,7 @@ describe('ui: pool-delete-reducer — concurrent pools', () => {
     // qa-pool finishes first — dev-pool is still running, so the app must
     // not exit yet.
     state = play([
-      {tag: 'qa-pool', type: 'delete:org:done'},
+      {tag: 'qa-pool', type: 'delete:org:done', username: 'qa1@example.com'},
       {
         deleted: 1, errors: [], tag: 'qa-pool', type: 'delete:done',
       },
@@ -37,15 +37,18 @@ describe('ui: pool-delete-reducer — concurrent pools', () => {
 
     // dev-pool finishes too — now every pool is terminal.
     state = play([
-      {tag: 'dev-pool', type: 'delete:org:done'},
-      {tag: 'dev-pool', type: 'delete:org:done'},
-      {tag: 'dev-pool', type: 'delete:org:done'},
+      {tag: 'dev-pool', type: 'delete:org:done', username: 'dev1@example.com'},
+      {tag: 'dev-pool', type: 'delete:org:done', username: 'dev2@example.com'},
+      {tag: 'dev-pool', type: 'delete:org:done', username: 'dev3@example.com'},
       {
         deleted: 3, errors: [], tag: 'dev-pool', type: 'delete:done',
       },
     ], state);
 
     expect(state.phase).to.equal('done');
+    expect(state.rows.find(r => r.tag === 'dev-pool')?.deletedUsernames).to.deep.equal([
+      'dev1@example.com', 'dev2@example.com', 'dev3@example.com',
+    ]);
   });
 
   it('marks a pool with no matching orgs as "empty", not "failed"', () => {
