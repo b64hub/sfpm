@@ -26,6 +26,7 @@ import {
 } from './builders/builder-registry.js';
 import {compileValidationTask} from './builders/tasks/compile-validation-task.js';
 import {dependencyAnalysisTask} from './builders/tasks/dependency-analysis-task.js';
+import PackageService from './package-service.js';
 import SfpmPackage, {PackageFactory, SfpmMetadataPackage, SfpmUnlockedPackage} from './sfpm-package.js';
 
 /**
@@ -81,8 +82,11 @@ function resolveModeConfig(validation?: ValidationLevel): ModeConfig {
 export interface PackageBuildResult {
   pendingValidation?: PendingValidationDescriptor;
   skipped: boolean;
-  skipReason?: 'empty-package' | 'no-changes';
+  skipReason?: 'already-released' | 'empty-package' | 'no-changes';
 }
+
+/** Prefix for the source hash sfpm records in Package2Version.Tag at create time. */
+const SOURCE_HASH_TAG_PREFIX = 'sfpm-source-hash:';
 
 /**
  * Orchestrator for package builds.
@@ -293,6 +297,52 @@ export default class PackageBuilder {
   }
 
   /**
+   * Whether this package's `major.minor.patch` is already released in the DevHub.
+   *
+   * Salesforce rejects PackageVersion.create for a released patch, so builds are
+   * not idempotent across cold caches (e.g. turbo). Released + same source hash
+   * → skip; released + different hash → fail early. Not released → tag the new
+   * version with the source hash so later runs can compare.
+   */
+  private async isReleased(sfpmPackage: SfpmUnlockedPackage, devhub: Org, logger?: Logger): Promise<boolean> {
+    const [major, minor, patch] = (sfpmPackage.version ?? '').split(/[.-]/).map(Number);
+    if ([major, minor, patch].some(n => Number.isNaN(n))) return false;
+
+    let released: Awaited<ReturnType<PackageService['getReleasedPackageVersion']>>;
+    try {
+      released = await new PackageService(devhub, logger).getReleasedPackageVersion(sfpmPackage.packageId, major, minor, patch);
+    } catch (error) {
+      logger?.warn(`Could not check released versions, proceeding with build: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
+    }
+
+    const hash = await SourceHasher.calculate(sfpmPackage);
+    if (!released) {
+      sfpmPackage.tag ??= `${SOURCE_HASH_TAG_PREFIX}${hash}`;
+      return false;
+    }
+
+    const version = `${major}.${minor}.${patch}`;
+    const releasedHash = released.Tag?.startsWith(SOURCE_HASH_TAG_PREFIX) ? released.Tag.slice(SOURCE_HASH_TAG_PREFIX.length) : undefined;
+    if (releasedHash && releasedHash !== hash) {
+      throw new BuildError(
+        sfpmPackage.name,
+        `Source changed since released version ${version} (${released.SubscriberPackageVersionId}) — bump the package version`,
+        {buildStep: 'release-check'},
+      );
+    }
+
+    if (releasedHash) {
+      logger?.info(`Build skipped for '${sfpmPackage.packageName}': version ${version} already released with identical source`);
+    } else {
+      const id = released.SubscriberPackageVersionId;
+      logger?.warn(`Build skipped for '${sfpmPackage.packageName}': version ${version} already released (${id}); it has no recorded source hash, so source changes cannot be verified`);
+    }
+
+    return true;
+  }
+
+  /**
    * Determine whether a build is needed for this package.
    *
    * Checks two conditions:
@@ -438,6 +488,19 @@ export default class PackageBuilder {
     }
 
     const modeConfig = resolveModeConfig(options.validation);
+    const buildAs = this.resolveBuildAs(sfpmPackage, modeConfig, options);
+
+    // Runs even with --force (--turbo): a released patch can never be re-created.
+    const devhub = this.buildOrg?.devhub;
+    const checkReleased = sfpmPackage.type === PackageType.Unlocked && !buildAs && devhub;
+    if (checkReleased && await this.isReleased(sfpmPackage as SfpmUnlockedPackage, devhub, logger)) {
+      sink?.skip({
+        packageType: sfpmPackage.type as PackageType,
+        reason: 'already-released',
+        version: sfpmPackage.version,
+      });
+      return {skipped: true, skipReason: 'already-released'};
+    }
 
     // Content analyzers always run — they enrich the package model
     // with data needed for deployment (test classes, FHT fields, etc.)
@@ -445,8 +508,6 @@ export default class PackageBuilder {
 
     // Run pre-build hooks after analyzers have enriched the package context
     await this.runLifecycleHooks('pre', sfpmPackage, logger, sink);
-
-    const buildAs = this.resolveBuildAs(sfpmPackage, modeConfig, options);
 
     const builderInstance = builderFactory(this.provider, sfpmPackage, options, logger, sink, buildAs as PackageType);
 

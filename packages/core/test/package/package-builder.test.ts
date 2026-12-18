@@ -132,6 +132,16 @@ vi.mock('@salesforce/core', () => ({
   },
 }));
 
+const {mockGetReleasedPackageVersion} = vi.hoisted(() => ({
+  mockGetReleasedPackageVersion: vi.fn(),
+}));
+
+vi.mock('../../src/package/package-service.js', () => ({
+  default: function PackageService() {
+    return {getReleasedPackageVersion: mockGetReleasedPackageVersion};
+  },
+}));
+
 vi.mock('@salesforce/source-deploy-retrieve', () => ({
   ComponentSet: {
     fromSource: vi.fn().mockReturnValue({}),
@@ -181,6 +191,7 @@ describe('PackageBuilder', () => {
       componentCount: 10,
       stagingDirectory: '/project/packages/my-pkg/dist',
     }));
+    mockGetReleasedPackageVersion.mockResolvedValue(undefined);
   });
 
   // ==========================================================================
@@ -597,6 +608,65 @@ describe('PackageBuilder', () => {
 
       const backupDir = moveSpy.mock.calls[0][1] as string;
       expect(await fs.pathExists(backupDir)).toBe(false);
+    });
+  });
+
+  // ==========================================================================
+  // Already-released versions (idempotent builds, e.g. turbo cold cache)
+  // ==========================================================================
+
+  describe('already-released check', () => {
+    async function buildUnlocked(options: any = {force: true, validation: 'org'}) {
+      mockPackageFactoryFn.packageType = PackageType.Unlocked;
+      const devhub = await Org.create({aliasOrUsername: 'hub@test.com'});
+      return new PackageBuilder(mockProvider, {devhub}, options, mockLogger).build('my-pkg');
+    }
+
+    it('should skip when the version is released with the same source hash, even with force', async () => {
+      mockGetReleasedPackageVersion.mockResolvedValue({SubscriberPackageVersionId: '04tX', Tag: 'sfpm-source-hash:abc123'});
+
+      const result = await buildUnlocked();
+
+      expect(mockGetReleasedPackageVersion).toHaveBeenCalledWith(undefined, 1, 0, 0);
+      expect(result).toEqual({skipped: true, skipReason: 'already-released'});
+      expect(builderFactory).not.toHaveBeenCalled();
+    });
+
+    it('should fail early when the version is released with a different source hash', async () => {
+      mockGetReleasedPackageVersion.mockResolvedValue({SubscriberPackageVersionId: '04tX', Tag: 'sfpm-source-hash:other'});
+
+      await expect(buildUnlocked()).rejects.toThrow(/Source changed since released version 1\.0\.0/);
+      expect(builderFactory).not.toHaveBeenCalled();
+    });
+
+    it('should skip with a warning when the released version has no recorded hash', async () => {
+      mockGetReleasedPackageVersion.mockResolvedValue({SubscriberPackageVersionId: '04tX', Tag: null});
+
+      const result = await buildUnlocked();
+
+      expect(result.skipReason).toBe('already-released');
+      expect(mockLogger.warn).toHaveBeenCalled();
+    });
+
+    it('should build and tag the version with the source hash when not released', async () => {
+      await buildUnlocked();
+
+      expect(builderFactory).toHaveBeenCalled();
+      expect((builderFactory as any).mock.calls[0][1].tag).toBe('sfpm-source-hash:abc123');
+    });
+
+    it('should proceed with the build when the DevHub query fails', async () => {
+      mockGetReleasedPackageVersion.mockRejectedValue(new Error('boom'));
+
+      await buildUnlocked();
+
+      expect(builderFactory).toHaveBeenCalled();
+    });
+
+    it('should not query the DevHub for source-only builds', async () => {
+      await buildUnlocked({force: true, unlocked: {sourceOnly: true}, validation: 'org'});
+
+      expect(mockGetReleasedPackageVersion).not.toHaveBeenCalled();
     });
   });
 });

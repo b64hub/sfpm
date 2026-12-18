@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import Logger from '../types/logger.js';
-import {soql} from '../utils/soql.js';
+import {escapeSOQL, soql} from '../utils/soql.js';
 
 import Package2VersionStatus = PackagingSObjects.Package2VersionStatus;
 
@@ -359,6 +359,29 @@ export default class PackageService {
       this.logger?.error(`Unable to fetch package version for subscriber id: ${subscriberPackageVersionId}. Error: ${message}`);
       throw error;
     }
+  }
+
+  /**
+   * Find the released Package2Version for `major.minor.patch`, if any.
+   * Salesforce allows at most one released build per patch number.
+   */
+  public async getReleasedPackageVersion(
+    package2Id: string,
+    major: number,
+    minor: number,
+    patch: number,
+  ): Promise<undefined | {SubscriberPackageVersionId: string; Tag?: string}> {
+    const query = soql`
+      SELECT SubscriberPackageVersionId, Tag
+      FROM Package2Version
+      WHERE Package2Id = '${escapeSOQL(package2Id)}'
+        AND MajorVersion = ${major} AND MinorVersion = ${minor} AND PatchVersion = ${patch}
+        AND IsReleased = true
+      LIMIT 1
+    `.trim();
+
+    const records = await this.toolingQuery<{SubscriberPackageVersionId: string; Tag?: string}>(this.requireTargetOrgConnection(), query);
+    return records[0];
   }
 
   // -----------------------------------------------------------------------
