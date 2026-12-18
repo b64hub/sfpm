@@ -59,16 +59,20 @@ jobs:
             git push origin HEAD:main
           fi
 
+      # The git tag / GitHub release / rolling major tag only gate the GitHub
+      # Action distribution (consumers reference it by git ref, e.g. `@v0`),
+      # so the version is sourced from packages/actions, not root. Root is
+      # private tooling-only and workspace packages version independently.
       - name: Resolve release tag
         id: version
         run: |
-          version=$(node -p "require('./package.json').version")
+          version=$(node -p "require('./packages/actions/package.json').version")
           tag="v$version"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "major=v${version%%.*}" >> "$GITHUB_OUTPUT"
 
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "::warning file=package.json,line=1::$tag is already released. Bump \"version\" in the root package.json (not a workspace package) to publish a new release."
+            echo "::warning file=packages/actions/package.json,line=1::$tag is already released. Bump \"version\" in packages/actions/package.json to publish a new Action release."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -76,11 +80,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # Skips workspace packages whose version is already on the registry, and
-      # rewrites `workspace:` ranges to real versions. Root is private, so it
-      # is excluded automatically.
+      # Runs unconditionally: pnpm already skips any workspace package whose
+      # version is already on the registry, and rewrites `workspace:` ranges
+      # to real versions. Root is private, so it is excluded automatically.
+      # Not gated on the Action's tag/release state - npm publishing of e.g.
+      # the CLI must not be blocked by the Action release being up to date.
       - name: Publish to npm
-        if: steps.version.outputs.skip == 'false'
         run: pnpm publish -r --access public --no-git-checks
 
       - name: Create tag commit and release
