@@ -68,7 +68,7 @@ jobs:
           echo "major=v${version%%.*}" >> "$GITHUB_OUTPUT"
 
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "::warning file=package.json,line=1::$tag is already released. Bump the version in package.json to publish a new release."
+            echo "::warning file=package.json,line=1::$tag is already released. Bump \"version\" in the root package.json (not a workspace package) to publish a new release."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
