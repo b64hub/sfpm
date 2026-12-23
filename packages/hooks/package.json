@@ -18,8 +18,8 @@
   "license": "MIT",
   "dependencies": {
     "@b64hub/sfpm-core": "workspace:^0.4.0",
-    "@salesforce/core": "^9.8.1",
-    "@salesforce/source-deploy-retrieve": "^13.17.0",
+    "@salesforce/core": "^9.8.3",
+    "@salesforce/source-deploy-retrieve": "^13.18.0",
     "fast-xml-parser": "^5.12.1"
   },
   "main": "./dist/index.js",
