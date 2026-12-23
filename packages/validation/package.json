@@ -18,7 +18,7 @@
   "dependencies": {
     "semver": "^7.8.6",
     "@b64hub/sfpm-core": "workspace:^0.4.0",
-    "@salesforce/source-deploy-retrieve": "^13.17.0",
+    "@salesforce/source-deploy-retrieve": "^13.18.0",
     "fs-extra": "^11.4.1"
   },
   "main": "./dist/index.js",
