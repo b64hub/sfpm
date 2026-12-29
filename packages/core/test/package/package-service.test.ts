@@ -22,7 +22,7 @@ import PackageService from '../../src/package/package-service.js';
 describe('PackageService', () => {
   let mockLogger: any;
   let lifecycleListeners: Record<string, (data: any) => void>;
-  let mockLifecycle: {on: ReturnType<typeof vi.fn>; removeAllListeners: ReturnType<typeof vi.fn>};
+  let mockLifecycle: {getListeners: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn>; removeAllListeners: ReturnType<typeof vi.fn>};
 
   function createService(orgOverrides: Record<string, any> = {}) {
     const mockConnection = {tooling: {query: vi.fn()}} as any;
@@ -49,6 +49,7 @@ describe('PackageService', () => {
 
     lifecycleListeners = {};
     mockLifecycle = {
+      getListeners: vi.fn((event: string) => lifecycleListeners[event] ? [lifecycleListeners[event]] : []),
       on: vi.fn((event: string, handler: (data: any) => void) => {
         lifecycleListeners[event] = handler;
       }),
@@ -189,6 +190,33 @@ describe('PackageService', () => {
       expect(onProgress).toHaveBeenCalledWith({Status: 'InProgress'});
       expect(mockLifecycle.removeAllListeners).toHaveBeenCalledWith(PackageVersionEvents.create.progress);
       expect(mockLifecycle.removeAllListeners).toHaveBeenCalledWith(PackageVersionEvents.create['preserve-files']);
+    });
+
+    it('forwards enqueued events and ignores events from other packages', async () => {
+      const {service} = createService();
+      const onProgress = vi.fn();
+      const own = {Package2Id: '0Ho000000000001AAA', Status: 'Queued'};
+      vi.mocked(PackageVersion.create).mockImplementation(async () => {
+        emit(PackageVersionEvents.create.enqueued, own);
+        emit(PackageVersionEvents.create.progress, {Package2Id: '0Ho000000000002AAA', Status: 'InProgress'});
+        return {Status: 'Success'} as any;
+      });
+
+      await service.createPackageVersion('0Ho000000000001', {}, onProgress);
+
+      expect(onProgress).toHaveBeenCalledTimes(1);
+      expect(onProgress).toHaveBeenCalledWith(own);
+    });
+
+    it('keeps listeners of parallel operations when cleaning up', async () => {
+      const {service} = createService();
+      const other = vi.fn();
+      mockLifecycle.getListeners.mockReturnValue([other]);
+      vi.mocked(PackageVersion.create).mockResolvedValue({Status: 'Success'} as any);
+
+      await service.createPackageVersion('0HoXXX');
+
+      expect(mockLifecycle.on).toHaveBeenCalledWith(PackageVersionEvents.create.progress, other);
     });
 
     it('logs preserved-file locations at debug level', async () => {

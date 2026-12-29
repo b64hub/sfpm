@@ -171,6 +171,26 @@ describe('UnlockedPackageBuilder', () => {
       expect(mockLogger.info).toHaveBeenCalledWith(expect.stringContaining('Status: InProgress'));
     });
 
+    it('fails when creation returns without a package version ID', async () => {
+      mockCreatePackageVersion.mockResolvedValue({Id: '08c000000000001', Status: 'InProgress'});
+      const builder = new UnlockedPackageBuilder(mockProvider, mockSfpmPackage, baseOptions, mockLogger);
+      await builder.connect(mockDevhub);
+
+      await expect(builder.exec()).rejects.toThrow('no package version ID');
+    });
+
+    it.each([['58.0', '65.0'], ['66.0', '66.0']])('creates with API version %s → %s', async (configured, used) => {
+      mockSfpmPackage.apiVersion = configured;
+      const builder = new UnlockedPackageBuilder(mockProvider, mockSfpmPackage, baseOptions, mockLogger);
+      await builder.connect(mockDevhub);
+
+      await builder.exec();
+
+      expect(mockCreatePackageVersion).toHaveBeenCalledWith(
+        '0Ho000000000001', expect.objectContaining({apiVersion: used}), expect.any(Function),
+      );
+    });
+
     it('passes the CLI tag from unlocked build options to createPackageVersion', async () => {
       const builder = new UnlockedPackageBuilder(mockProvider, mockSfpmPackage, {...baseOptions, unlocked: {tag: 'cli-tag'}}, mockLogger);
       await builder.connect(mockDevhub);
@@ -287,6 +307,19 @@ describe('UnlockedPackageBuilder', () => {
       expect(mockGetVersionCreateStatus).toHaveBeenCalledWith(requestId);
       expect(mockSfpmPackage.packageVersionId).toBe('04t000000000BBB');
       expect(mockLogger.info).toHaveBeenCalledWith(expect.stringContaining('succeeded server-side'));
+    });
+
+    it('recovers when the version exists and only async validation is outstanding', async () => {
+      mockGetVersionCreateStatus.mockResolvedValue({
+        Id: requestId, Status: 'PerformingValidations', SubscriberPackageVersionId: '04t000000000CCC', VersionNumber: '1.0.0.7',
+      });
+
+      const builder = new UnlockedPackageBuilder(mockProvider, mockSfpmPackage, baseOptions, mockLogger);
+      await builder.connect(mockDevhub);
+
+      const result = await builder.exec();
+      expect(result.packageVersionId).toBe('04t000000000CCC');
+      expect(result.pendingValidation).toMatchObject({packageVersionRequestId: requestId});
     });
 
     it('throws with the server error when server-side creation failed', async () => {
