@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
@@ -417,7 +418,7 @@ describe('scriptHooks', () => {
 
       const instance = vi.mocked(ScriptRunner).mock.results[0].value;
       expect(instance.run).toHaveBeenCalledWith(
-        expect.objectContaining({path: '/project/packages/test-package/scripts/setup.sh'}),
+        expect.objectContaining({path: path.normalize('/project/packages/test-package/scripts/setup.sh')}),
         'shell',
         expect.any(Object),
       );
@@ -440,7 +441,7 @@ describe('scriptHooks', () => {
 
       const instance = vi.mocked(ScriptRunner).mock.results[0].value;
       expect(instance.run).toHaveBeenCalledWith(
-        expect.objectContaining({path: '/project/packages/test-package/force-app/scripts/seed.ts'}),
+        expect.objectContaining({path: path.normalize('/project/packages/test-package/force-app/scripts/seed.ts')}),
         'typescript',
         expect.any(Object),
       );
@@ -469,7 +470,7 @@ describe('scriptHooks', () => {
 
       const instance = vi.mocked(ScriptRunner).mock.results[0].value;
       expect(instance.run).toHaveBeenCalledWith(
-        expect.objectContaining({path: '/project/packages/test-package/force-app/scripts/seed.ts'}),
+        expect.objectContaining({path: path.normalize('/project/packages/test-package/force-app/scripts/seed.ts')}),
         'typescript',
         expect.any(Object),
       );
@@ -621,7 +622,7 @@ describe('scriptHooks', () => {
 
       const instance = vi.mocked(ScriptRunner).mock.results[0].value;
       expect(instance.run).toHaveBeenCalledWith(
-        expect.objectContaining({path: '/project/packages/test-package/scripts/from-pkg.sh'}),
+        expect.objectContaining({path: path.normalize('/project/packages/test-package/scripts/from-pkg.sh')}),
         'shell',
         expect.any(Object),
       );

@@ -146,11 +146,11 @@ describe('ArtifactAssembler', () => {
             vi.mocked(fs.ensureDir).mockResolvedValue(undefined as any);
             vi.mocked(fs.pathExists as any).mockImplementation(async (p: string) => {
                 // Workspace package.json discovery + general staging checks
-                if (p === '/project/packages/my-package/package.json') return true;
+                if (p === path.join('/project/packages/my-package', 'package.json')) return true;
                 return true;
             });
             vi.mocked(fs.readJson as any).mockImplementation(async (p: string) => {
-                if (p === '/project/packages/my-package/package.json') {
+                if (p === path.join('/project/packages/my-package', 'package.json')) {
                     return {
                         name: `@testorg/${packageName}`,
                         version: '1.0.0',
@@ -228,16 +228,16 @@ describe('ArtifactAssembler', () => {
         it('should generate package.json with workspace base and sfpm metadata', async () => {
             vi.mocked(fs.writeJson).mockResolvedValue(undefined as any);
             vi.mocked(fs.pathExists as any).mockImplementation(async (p: string) =>
-                p === '/project/packages/my-package/package.json');
+                p === path.join('/project/packages/my-package', 'package.json'));
             vi.mocked(fs.readJson as any).mockImplementation(async (p: string) => {
-                if (p === '/project/packages/my-package/package.json') return workspacePkgJson;
+                if (p === path.join('/project/packages/my-package', 'package.json')) return workspacePkgJson;
                 return { name: `@testorg/${packageName}`, version };
             });
 
             await (assembler as any).generatePackageJson('/tmp/staging');
 
             expect(fs.writeJson).toHaveBeenCalledWith(
-                '/tmp/staging/package.json',
+                path.join('/tmp/staging', 'package.json'),
                 expect.objectContaining({
                     name: `@testorg/${packageName}`,
                     author: 'Test Author',
@@ -266,16 +266,16 @@ describe('ArtifactAssembler', () => {
             );
             vi.mocked(fs.writeJson).mockResolvedValue(undefined as any);
             vi.mocked(fs.pathExists as any).mockImplementation(async (p: string) =>
-                p === '/project/packages/my-package/package.json');
+                p === path.join('/project/packages/my-package', 'package.json'));
             vi.mocked(fs.readJson as any).mockImplementation(async (p: string) => {
-                if (p === '/project/packages/my-package/package.json') return workspacePkgJson;
+                if (p === path.join('/project/packages/my-package', 'package.json')) return workspacePkgJson;
                 return { name: `@testorg/${packageName}`, version };
             });
 
             await (assembler as any).generatePackageJson('/tmp/staging');
 
             expect(fs.writeJson).toHaveBeenCalledWith(
-                '/tmp/staging/package.json',
+                path.join('/tmp/staging', 'package.json'),
                 expect.objectContaining({
                     managedDependencies: {
                         'Nebula Logger@4.16.0': '04taA000005CtsHQAS'
@@ -291,9 +291,9 @@ describe('ArtifactAssembler', () => {
             mockSfpmPackage.orchestration = {};
             vi.mocked(fs.writeJson).mockResolvedValue(undefined as any);
             vi.mocked(fs.pathExists as any).mockImplementation(async (p: string) =>
-                p === '/project/packages/my-package/package.json');
+                p === path.join('/project/packages/my-package', 'package.json'));
             vi.mocked(fs.readJson as any).mockImplementation(async (p: string) => {
-                if (p === '/project/packages/my-package/package.json') return workspacePkgJson;
+                if (p === path.join('/project/packages/my-package', 'package.json')) return workspacePkgJson;
                 return { name: `@testorg/${packageName}`, version };
             });
 

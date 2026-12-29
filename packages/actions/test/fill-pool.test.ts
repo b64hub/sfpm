@@ -1,4 +1,5 @@
 import {OrgTypes} from '@salesforce/core';
+import path from 'node:path';
 import {describe, expect, it} from 'vitest';
 
 import {buildPoolConfig, type FillPoolOptions} from '../src/fill-pool.js';
@@ -17,7 +18,7 @@ describe('buildPoolConfig', () => {
             type: OrgTypes.Scratch,
         });
 
-        expect(config.definitionFile).toBe('/proj/config/project-scratch-def.json');
+        expect(config.definitionFile).toBe(path.resolve('/proj', 'config/project-scratch-def.json'));
         expect(config.expiryDays).toBe(14);
         expect(config.sizing.max).toBe(20);
     });
@@ -30,7 +31,7 @@ describe('buildPoolConfig', () => {
             {definitionFile: 'config/project-scratch-def.json', expiryDays: 14, sizing: {max: 20}, type: OrgTypes.Scratch},
         );
 
-        expect(config.definitionFile).toBe('/proj/config/override-def.json');
+        expect(config.definitionFile).toBe(path.resolve('/proj', 'config/override-def.json'));
         expect(config.expiryDays).toBe(3);
         expect(config.sizing.max).toBe(5);
     });
