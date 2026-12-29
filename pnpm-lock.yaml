@@ -111,7 +111,7 @@ importers:
   packages/cli:
     dependencies:
       '@b64hub/sfpm-core':
-        specifier: workspace:^0.4.0
+        specifier: workspace:^0.4.5
         version: link:../core
       '@b64hub/sfpm-orgs':
         specifier: workspace:^
