@@ -1,6 +1,6 @@
 {
   "name": "@b64hub/sfpm-hooks",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Common hooks for Salesforce Package management",
   "type": "module",
   "scripts": {

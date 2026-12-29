@@ -13,7 +13,7 @@
     "@b64hub/sfpm-orgs": "workspace:^",
     "@b64hub/sfpm-sfdmu": "workspace:^",
     "@b64hub/sfpm-validation": "workspace:*",
-    "@b64hub/sfpm-telemetry": "workspace:^0.2.0",
+    "@b64hub/sfpm-telemetry": "workspace:^0.2.1",
     "@inkjs/ui": "^2.0.0",
     "@inquirer/prompts": "^8.8.1",
     "@oclif/core": "^4",

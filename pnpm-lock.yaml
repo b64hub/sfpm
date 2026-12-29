@@ -120,7 +120,7 @@ importers:
         specifier: workspace:^
         version: link:../sfdmu
       '@b64hub/sfpm-telemetry':
-        specifier: workspace:^0.2.0
+        specifier: workspace:^0.2.1
         version: link:../telemetry
       '@b64hub/sfpm-validation':
         specifier: workspace:*
