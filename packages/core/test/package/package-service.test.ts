@@ -16,6 +16,7 @@ import {
   Package, PackageEvents, PackageVersion, PackageVersionEvents, SubscriberPackageVersion,
 } from '@salesforce/packaging';
 import fs from 'node:fs';
+import path from 'node:path';
 
 import PackageService from '../../src/package/package-service.js';
 
@@ -244,7 +245,7 @@ describe('PackageService', () => {
       await service.createPackageVersion('0HoXXX', {definitionfile: 'config/my-def.json'});
 
       expect(PackageVersion.create).toHaveBeenCalledWith(
-        expect.objectContaining({definitionfile: '/fake/project/config/my-def.json'}),
+        expect.objectContaining({definitionfile: path.resolve('/fake/project', 'config/my-def.json')}),
         expect.anything(),
       );
     });
@@ -257,7 +258,7 @@ describe('PackageService', () => {
       await service.createPackageVersion('0HoXXX');
 
       expect(PackageVersion.create).toHaveBeenCalledWith(
-        expect.objectContaining({definitionfile: '/fake/project/config/project-scratch-def.json'}),
+        expect.objectContaining({definitionfile: path.join('/fake/project', 'config/project-scratch-def.json')}),
         expect.anything(),
       );
       existsSync.mockRestore();

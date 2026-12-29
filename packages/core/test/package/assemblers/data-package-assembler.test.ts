@@ -18,6 +18,9 @@ vi.mock('fs-extra', () => {
   };
 });
 
+// Data packages count staged files by globbing — keep that off the real disk too
+vi.mock('fast-glob', () => ({default: vi.fn().mockResolvedValue([])}));
+
 vi.mock('@salesforce/source-deploy-retrieve', () => ({
   ComponentSet: {
     fromSource: vi.fn().mockResolvedValue({ size: 0 }),

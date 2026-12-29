@@ -25,7 +25,8 @@ vi.mock('@b64hub/sfpm-core', () => ({
       getDefinitionProvider: () => ({
         getAllPackageNames: () => Object.keys(packageDefinitions),
         getPackageDefinition: (name: string) => packageDefinitions[name],
-        getPackageDir: (name: string) => packageDefinitions[name]?.path,
+        // the real provider returns absolute paths
+        getPackageDir: (name: string) => packageDefinitions[name] && path.join(projectDir, packageDefinitions[name].path),
       }),
     }),
   },
@@ -41,7 +42,7 @@ function writePackage(name: string, orchestrationResult: unknown): void {
   const pkgDir = path.join(projectDir, packageDefinitions[name].path);
   fs.mkdirSync(path.join(pkgDir, 'dist'), {recursive: true});
   fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({name: `@scope/${name}`}));
-  fs.writeFileSync(path.join(pkgDir, 'dist', 'build-result.json'), JSON.stringify(orchestrationResult));
+  fs.writeFileSync(path.join(pkgDir, 'dist', 'build-result.json'), JSON.stringify({command: 'build', result: orchestrationResult, status: 'success'}));
 }
 
 function writeTurboSummary(taskStatuses: Record<string, string>): void {
@@ -68,7 +69,10 @@ describe('buildTurboAggregate', () => {
       results: [{
         duration: 1000,
         packageName: 'pkg-a',
-        result: {devhub: 'devhub@test.com', operationType: 'package-version-request', packageName: 'pkg-a', packageVersionRequestId: 'req-1'},
+        result: {
+          pendingValidation: {devhub: 'devhub@test.com', operationType: 'package-version-request', packageName: 'pkg-a', packageVersionRequestId: 'req-1'},
+          skipped: false,
+        },
         skipped: false,
         success: true,
       }],
@@ -106,7 +110,10 @@ describe('buildTurboAggregate', () => {
       results: [{
         duration: 1000,
         packageName: 'pkg-a',
-        result: {devhub: 'devhub@test.com', operationType: 'package-version-request', packageName: 'pkg-a', packageVersionRequestId: 'stale-req'},
+        result: {
+          pendingValidation: {devhub: 'devhub@test.com', operationType: 'package-version-request', packageName: 'pkg-a', packageVersionRequestId: 'stale-req'},
+          skipped: false,
+        },
         skipped: false,
         success: true,
       }],

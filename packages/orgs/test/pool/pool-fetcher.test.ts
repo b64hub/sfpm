@@ -2,6 +2,7 @@ import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
+import {PoolStage} from '../../src/org/types.js';
 import PoolFetcher from '../../src/pool/pool-fetcher.js';
 
 // ============================================================================
@@ -41,7 +42,7 @@ function createScratchOrg(overrides?: Record<string, unknown>) {
     orgId: (overrides?.orgId as string) ?? '00D000000000001',
     orgType: (overrides?.orgType as string) ?? 'scratch',
     pool: {
-      status: 'Available',
+      stage: PoolStage.Available,
       tag: 'test-pool',
       timestamp: Date.now(),
       ...(overrides?.pool as Record<string, unknown>),
@@ -79,7 +80,7 @@ describe('PoolFetcher', () => {
 
       expect(orgSource.claimOrg).toHaveBeenCalledWith('a00000000000001');
       expect(result.auth.username).toBe('claimed@scratch.org');
-      expect(result.pool?.status).toBe('Allocated');
+      expect(result.pool?.stage).toBe(PoolStage.Assigned);
     });
 
     it('should skip orgs that fail claiming and try next', async () => {

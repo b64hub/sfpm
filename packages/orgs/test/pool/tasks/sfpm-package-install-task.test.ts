@@ -181,4 +181,30 @@ describe('SfpmPackageInstallTask', () => {
     expect(result.success).toBe(true);
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Failed to assign'));
   });
+
+  it('defaults continueOnError to false and respects the option', () => {
+    expect(new SfpmPackageInstallTask({devhub}).continueOnError).toBe(false);
+    expect(new SfpmPackageInstallTask({continueOnError: true, devhub}).continueOnError).toBe(true);
+  });
+
+  it('fails when the org has no username', async () => {
+    const org = createMockOrg();
+    org.auth.username = undefined as unknown as string;
+
+    const result = await new SfpmPackageInstallTask({devhub}).execute(org, logger);
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('no username');
+  });
+
+  it('fails when the package has no released versions, querying released versions only', async () => {
+    mockListPackageVersions.mockResolvedValue([]);
+
+    const result = await new SfpmPackageInstallTask({devhub}).execute(createMockOrg(), logger);
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('not found on the DevHub');
+    expect(mockListPackageVersions).toHaveBeenCalledWith({isReleased: true, packages: ['0Ho000000000001']});
+    expect(mockInstallPackage).not.toHaveBeenCalled();
+  });
 });

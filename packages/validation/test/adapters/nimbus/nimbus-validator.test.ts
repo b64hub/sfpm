@@ -48,7 +48,8 @@ const BASE_CTX: ValidationContext = {
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // reset, not clear: unconsumed mockResolvedValueOnce values must not leak into the next test
+  vi.resetAllMocks();
 });
 
 describe('createNimbusValidator', () => {
@@ -73,7 +74,7 @@ describe('createNimbusValidator', () => {
   it('version outside supportedVersionRange → status skipped with reason mentioning range', async () => {
     vi.mocked(resolveNimbusBinary).mockResolvedValue('/usr/bin/nimbus');
     vi.mocked(runNimbus).mockResolvedValue({
-      stdout: 'nimbus 0.5.0', stderr: '', exitCode: 0, timedOut: false,
+      stdout: 'nimbus version 0.5.0', stderr: '', exitCode: 0, timedOut: false,
     });
     const deps = makeDeps();
     const validator = createNimbusValidator(deps);
@@ -81,7 +82,7 @@ describe('createNimbusValidator', () => {
     const result = await validator.run('compile', BASE_CTX);
 
     expect(result.status).toBe('skipped');
-    expect(result.diagnostics[0].message).toContain('^1.2.0');
+    expect(result.diagnostics[0].message).toBe('nimbus 0.5.0 outside supported range ^1.2.0');
     expect(deps.eventBus.emit).toHaveBeenCalledWith('validator:complete', expect.objectContaining({
       result: expect.objectContaining({ status: 'skipped' }),
     }));
@@ -90,7 +91,7 @@ describe('createNimbusValidator', () => {
   it('successful compile run → status passed', async () => {
     vi.mocked(resolveNimbusBinary).mockResolvedValue('/usr/bin/nimbus');
     vi.mocked(runNimbus)
-      .mockResolvedValueOnce({ stdout: 'nimbus 1.2.3', stderr: '', exitCode: 0, timedOut: false })
+      .mockResolvedValueOnce({ stdout: 'nimbus version 1.2.3', stderr: '', exitCode: 0, timedOut: false })
       .mockResolvedValueOnce({ stdout: validatePassedFixture, stderr: '', exitCode: 0, timedOut: false });
     const deps = makeDeps();
     const validator = createNimbusValidator(deps);
@@ -158,7 +159,7 @@ describe('createNimbusValidator', () => {
     ];
 
     for (const setup of scenarios) {
-      vi.clearAllMocks();
+      vi.resetAllMocks();
       setup();
       const deps = makeDeps();
       const validator = createNimbusValidator(deps);
