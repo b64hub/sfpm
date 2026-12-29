@@ -11,10 +11,11 @@ import { resolveNimbusBinary } from '../../../src/adapters/nimbus/nimbus-binary.
 import type { NimbusAdapterDeps } from '../../../src/adapters/nimbus/config.js';
 
 // Same computation as the implementation
+const BINARY_NAME = platform() === 'win32' ? 'nimbus.exe' : 'nimbus';
 const SF_PLUGIN_PATH = join(
   homedir(),
   '.local', 'share', 'sf', 'nimbus', 'bin',
-  platform() === 'win32' ? 'nimbus.exe' : 'nimbus',
+  BINARY_NAME,
 );
 
 function makeDeps(overrides: Partial<NimbusAdapterDeps['config']> = {}): NimbusAdapterDeps {
@@ -71,7 +72,7 @@ describe('resolveNimbusBinary', () => {
   });
 
   it('prefers PATH over sf plugin path', async () => {
-    const pathBin = '/usr/bin/nimbus';
+    const pathBin = join('/usr/bin', BINARY_NAME);
     vi.mocked(fsp.access).mockImplementation(async (p) => {
       if (p === pathBin || p === SF_PLUGIN_PATH) return;
       throw ENOENT;

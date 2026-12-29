@@ -1,8 +1,20 @@
-import {describe, expect, it} from 'vitest';
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
 
 import {defaultSpanMappings} from '../src/span-map.js';
 
 describe('defaultSpanMappings', () => {
+  // `turbo test` sets these in the test process, and build/install spans record them.
+  beforeEach(() => {
+    vi.stubEnv('TURBO_HASH', undefined);
+    vi.stubEnv('TURBO_RUN_ID', undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('should have mappings for orchestration, build, and install', () => {
     expect(defaultSpanMappings).toHaveLength(3);
 
@@ -76,6 +88,17 @@ describe('defaultSpanMappings', () => {
     expect(endAttrs).toEqual({
       'sfpm.build.skipped': false,
       'sfpm.build.success': true,
+    });
+  });
+
+  it('should record the turbo run and hash on build spans when running under turbo', () => {
+    vi.stubEnv('TURBO_HASH', 'hash-1');
+    vi.stubEnv('TURBO_RUN_ID', 'run-1');
+    const build = defaultSpanMappings.find(m => m.name === 'sfpm.build')!;
+
+    expect(build.startAttributes!({packageName: 'my-pkg', packageType: 'unlocked'})).toMatchObject({
+      'turbo.hash': 'hash-1',
+      'turbo.run_id': 'run-1',
     });
   });
 
