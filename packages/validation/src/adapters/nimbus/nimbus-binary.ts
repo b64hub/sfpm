@@ -5,10 +5,11 @@ import {join} from 'node:path';
 
 import type {NimbusAdapterDeps} from './config.js';
 
-export const INSTALL_HINT = 'Install nimbus: curl -fsSL https://install.testnimbus.dev | sh';
+export const INSTALL_HINT = 'Install Renmy (formerly Nimbus): curl -fsSL https://install.renmy.net | sh';
 
-function binaryName(): string {
-  return platform() === 'win32' ? 'nimbus.exe' : 'nimbus';
+/** Nimbus was renamed to Renmy; installs may provide either command. The current name wins. */
+function binaryNames(): string[] {
+  return ['renmy', 'nimbus'].map(name => (platform() === 'win32' ? `${name}.exe` : name));
 }
 
 async function isExecutable(filePath: string): Promise<boolean> {
@@ -20,10 +21,8 @@ async function isExecutable(filePath: string): Promise<boolean> {
   }
 }
 
-async function findOnPath(): Promise<string | undefined> {
-  const name = binaryName();
-  const sep = platform() === 'win32' ? ';' : ':';
-  const candidates = (process.env.PATH ?? '').split(sep).filter(Boolean).map(dir => join(dir, name));
+async function findIn(dirs: string[]): Promise<string | undefined> {
+  const candidates = binaryNames().flatMap(name => dirs.map(dir => join(dir, name)));
   const accessible = await Promise.all(candidates.map(c => isExecutable(c)));
   return candidates.find((_, i) => accessible[i]);
 }
@@ -42,7 +41,8 @@ export async function resolveNimbusBinary(deps: NimbusAdapterDeps): Promise<stri
     logger.debug(`nimbus: override not executable (${config.binaryPathOverride}), continuing`);
   }
 
-  const pathBinary = await findOnPath();
+  const sep = platform() === 'win32' ? ';' : ':';
+  const pathBinary = await findIn((process.env.PATH ?? '').split(sep).filter(Boolean));
   if (pathBinary) {
     logger.debug(`nimbus: found on PATH: ${pathBinary}`);
     return pathBinary;
@@ -52,13 +52,14 @@ export async function resolveNimbusBinary(deps: NimbusAdapterDeps): Promise<stri
 
   // Last resort: check the sf CLI plugin's managed install location (read-only reuse, no SFPM ownership).
   // Falls through silently to undefined if the sf plugin relocates its install directory.
-  const sfPluginPath = join(homedir(), '.local', 'share', 'sf', 'nimbus', 'bin', binaryName());
-  if (await isExecutable(sfPluginPath)) {
+  const sfPluginDir = join(homedir(), '.local', 'share', 'sf', 'nimbus', 'bin');
+  const sfPluginPath = await findIn([sfPluginDir]);
+  if (sfPluginPath) {
     logger.debug(`nimbus: found in sf plugin directory: ${sfPluginPath}`);
     return sfPluginPath;
   }
 
-  logger.debug(`nimbus: not found in sf plugin directory: ${sfPluginPath}`);
+  logger.debug(`nimbus: not found in sf plugin directory: ${sfPluginDir}`);
 
   return undefined;
 }

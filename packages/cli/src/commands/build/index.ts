@@ -16,7 +16,7 @@ import {
 } from '@b64hub/sfpm-core'
 import {ScratchOrgProvider} from '@b64hub/sfpm-orgs'
 import {createTracer} from '@b64hub/sfpm-telemetry'
-import {NimbusLocalValidator, NimbusValidationEventBus} from '@b64hub/sfpm-validation'
+import {createLocalValidator} from '@b64hub/sfpm-validation'
 import {
   Args, Flags,
 } from '@oclif/core'
@@ -383,28 +383,9 @@ export default class Build extends SfpmCommand {
    * @param logger
    */
   private initLocalValidator(provider: ProjectDefinitionProvider, validation: ValidationLevel, logger: Logger): LocalValidator | undefined {
-    let localValidator: NimbusLocalValidator | undefined;
+    if (validation !== 'local' && validation !== 'full') return undefined;
 
-    if (validation === 'local' || validation === 'full') {
-      const manifests = provider.getAllPackageDefinitions().map(def => ({
-        declaredDependencies: new Set(provider.getDependencies(def.name).map(d => d.name)),
-        packageId: def.name,
-        packagePath: path.join(provider.projectDir, def.path),
-      }));
-
-      localValidator = new NimbusLocalValidator(
-        {
-          config: {
-            daemon: {autoStart: true, autoStop: true, enabled: true},
-          },
-          eventBus: new NimbusValidationEventBus(),
-          logger,
-        },
-        manifests,
-      );
-    }
-
-    return localValidator;
+    return createLocalValidator({daemon: true, logger, projectConfig: provider});
   }
 
   /**

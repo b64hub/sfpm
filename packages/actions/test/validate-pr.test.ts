@@ -44,8 +44,7 @@ vi.mock('@b64hub/sfpm-core', async importOriginal => {
 vi.mock('@b64hub/sfpm-orgs');
 vi.mock('@b64hub/sfpm-telemetry');
 vi.mock('@b64hub/sfpm-validation', () => ({
-  NimbusLocalValidator: vi.fn(),
-  NimbusValidationEventBus: vi.fn(),
+  createLocalValidator: vi.fn(() => ({})),
 }));
 vi.mock('@salesforce/core', () => ({
   AuthInfo: {
@@ -224,7 +223,7 @@ describe('validatePr', () => {
           validation: 'local',
         }),
         expect.anything(), // logger
-        expect.anything(), // local nimbus validator
+        expect.anything(), // local validator
       );
     });
 
@@ -257,7 +256,7 @@ describe('validatePr', () => {
           validation: 'org',
         }),
         expect.anything(), // logger
-        expect.anything(), // local nimbus validator
+        expect.anything(), // local validator
       );
     });
 
@@ -362,7 +361,7 @@ describe('validatePr', () => {
           includeDependencies: true,
         }),
         expect.anything(), // logger
-        expect.anything(), // local nimbus validator
+        expect.anything(), // local validator
       );
     });
   });

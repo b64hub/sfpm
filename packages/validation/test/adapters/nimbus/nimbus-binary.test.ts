@@ -1,5 +1,5 @@
 import { homedir, platform } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('node:fs/promises', () => ({
@@ -81,6 +81,17 @@ describe('resolveNimbusBinary', () => {
 
     const result = await resolveNimbusBinary(makeDeps());
     expect(result).toBe(pathBin);
+  });
+
+  it('prefers renmy over the legacy nimbus name, whatever the PATH order', async () => {
+    const renmy = join('/opt/bin', BINARY_NAME.replace('nimbus', 'renmy'));
+    vi.mocked(fsp.access).mockImplementation(async (p) => {
+      if (p === renmy || p === join('/usr/bin', BINARY_NAME)) return;
+      throw ENOENT;
+    });
+    process.env['PATH'] = ['/usr/bin', '/opt/bin'].join(delimiter);
+
+    expect(await resolveNimbusBinary(makeDeps())).toBe(renmy);
   });
 
   it('falls back to sf plugin path when not found elsewhere', async () => {
