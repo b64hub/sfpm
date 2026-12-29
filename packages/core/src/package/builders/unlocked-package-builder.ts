@@ -19,6 +19,9 @@ import {
 } from './builder-registry.js';
 import {assembleArtifactTask} from './tasks/assemble-artifact-task.js';
 
+/** Lowest API version that honours `calculateTransitiveDependencies`; the SDK silently drops it below this. */
+const MIN_CREATE_API_VERSION = 65;
+
 // eslint-disable-next-line new-cap
 @RegisterBuilder(PackageType.Unlocked)
 export default class UnlockedPackageBuilder implements Builder {
@@ -63,8 +66,18 @@ export default class UnlockedPackageBuilder implements Builder {
 
     const result = await this.buildPackage();
 
+    // Async validation returns before validation finishes, but never before the version exists.
+    // Dependents resolve this version by query, so a build without an ID must not succeed.
+    if (!result.SubscriberPackageVersionId) {
+      throw new BuildError(
+        this.sfpmPackage.packageName,
+        `Package version creation returned no package version ID (request ${result.Id}, status ${result.Status})`,
+        {buildStep: 'create'},
+      );
+    }
+
     this.hydratePackageVersionResult(result);
-    const validationDescriptor = this.buildValidationDescriptor(result?.Id);
+    const validationDescriptor = this.buildValidationDescriptor(result.Id);
 
     return {
       packageName: this.sfpmPackage.name,
@@ -75,7 +88,7 @@ export default class UnlockedPackageBuilder implements Builder {
     };
   }
 
-  private async buildPackage(): Promise<PackageVersionCreateRequestResult | undefined> {
+  private async buildPackage(): Promise<PackageVersionCreateRequestResult> {
     await this.rewriteMetadataPathsForCwd();
 
     const packageService = new PackageService(this.devhub!, this.logger);
@@ -98,8 +111,6 @@ export default class UnlockedPackageBuilder implements Builder {
       lastStatus: undefined,
     }
 
-    let result: PackageVersionCreateRequestResult | undefined;
-
     if (this.sfpmPackage.isOrgDependent && validate) {
       this.logger?.debug('Async org validation not available for org-dependent unlocked packages. Defaulting to synchronous.');
     }
@@ -107,10 +118,10 @@ export default class UnlockedPackageBuilder implements Builder {
     const installationKey = resolveInstallationKey(buildOptions.unlocked?.installationKeys, this.sfpmPackage.packageName);
 
     try {
-      result = await packageService.createPackageVersion(
+      return await packageService.createPackageVersion(
         this.sfpmPackage.packageId,
         {
-          apiVersion: this.sfpmPackage.apiVersion,
+          apiVersion: this.resolveCreateApiVersion(),
           asyncvalidation: !this.sfpmPackage.isOrgDependent && validate,
           codecoverage: validate,
           definitionfile: buildOptions.unlocked?.definitionFile,
@@ -125,10 +136,8 @@ export default class UnlockedPackageBuilder implements Builder {
         progress => this.handleProgress(progress, tracker),
       )
     } catch (error) {
-      await this.handleFailure(packageService, error, tracker, waitTime);
+      return this.handleFailure(packageService, error, tracker, waitTime);
     }
-
-    return result;
   }
 
   private buildValidationDescriptor(requestId: string | undefined): PackageVersionValidationDescriptor | undefined {
@@ -148,7 +157,7 @@ export default class UnlockedPackageBuilder implements Builder {
    * Handle a failed PackageVersion.create call. Attempts verify-after-failure
    * recovery via getCreateStatus, detects timeouts, and formats error messages.
    *
-   * Returns normally only when server-side creation succeeded despite the client error.
+   * Returns the create result only when the version exists server-side despite the client error.
    * Throws in all other cases.
    */
   private async handleFailure(
@@ -156,7 +165,7 @@ export default class UnlockedPackageBuilder implements Builder {
     error: any,
     tracker: {lastRequestId?: string; lastStatus?: string},
     waitTime: number,
-  ): Promise<void> {
+  ): Promise<PackageVersionCreateRequestResult> {
     const {lastRequestId, lastStatus} = tracker;
 
     if (lastRequestId) {
@@ -164,10 +173,10 @@ export default class UnlockedPackageBuilder implements Builder {
         this.logger?.debug(`Create failed for ${this.sfpmPackage.packageName}, verifying server-side status (request ${lastRequestId})...`);
         const status = await packageService.getVersionCreateStatus(lastRequestId);
 
-        if (status.Status === 'Success' && status.SubscriberPackageVersionId) {
+        // PerformingValidations: the version exists, only async validation is outstanding
+        if (['PerformingValidations', 'Success'].includes(status.Status) && status.SubscriberPackageVersionId) {
           this.logger?.info('Package version creation succeeded server-side despite client error');
-          this.hydratePackageVersionResult(status);
-          return;
+          return status;
         }
 
         if (status.Status === 'Error') {
@@ -266,12 +275,8 @@ export default class UnlockedPackageBuilder implements Builder {
   /**
    * Apply a successful create result to the package — updates version,
    * emits the completion event, and enforces code coverage if required.
-   *
-   * Used both in the happy path and the verify-after-failure recovery.
    */
-  private hydratePackageVersionResult(result: PackageVersionCreateRequestResult | undefined): void {
-    if (!result) return;
-
+  private hydratePackageVersionResult(result: PackageVersionCreateRequestResult): void {
     if (result.SubscriberPackageVersionId) {
       this.sfpmPackage.packageVersionId = result.SubscriberPackageVersionId;
     }
@@ -295,6 +300,16 @@ export default class UnlockedPackageBuilder implements Builder {
       totalSizeOfMetadataFiles: result.TotalSizeOfMetadataFiles ?? undefined,
       versionNumber: result.VersionNumber || this.sfpmPackage.version || '',
     });
+  }
+
+  /** DevHub API version for the create request. Independent of the source API version. */
+  private resolveCreateApiVersion(): string {
+    const {apiVersion} = this.sfpmPackage;
+    if (Number(apiVersion) >= MIN_CREATE_API_VERSION) return apiVersion;
+
+    const minimum = `${MIN_CREATE_API_VERSION}.0`;
+    this.logger?.debug(`Using API ${minimum} instead of ${apiVersion} for package version creation (required to resolve transitive dependencies)`);
+    return minimum;
   }
 
   /**

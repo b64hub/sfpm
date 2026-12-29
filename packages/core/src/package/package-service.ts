@@ -237,9 +237,20 @@ export default class PackageService {
     const waitDuration = Duration.minutes(options?.wait ?? 0);
     const frequency = options?.wait && options?.skipvalidation ? Duration.seconds(5) : Duration.seconds(30);
 
+    // Lifecycle is a process-wide singleton: ignore events from other packages building in parallel.
+    // Compare 15 chars, since IDs may be in 15- or 18-char form.
+    const forwardProgress = (data: PackageVersionCreateReportProgress): void => {
+      const isOtherPackage = packageId.startsWith('0Ho') && data.Package2Id && data.Package2Id.slice(0, 15) !== packageId.slice(0, 15);
+      if (!isOtherPackage) onProgress?.(data);
+    };
+
     const removeProgress = this.onLifecycle<PackageVersionCreateReportProgress>(
       PackageVersionEvents.create.progress,
-      data => onProgress?.(data),
+      forwardProgress,
+    );
+    const removeEnqueued = this.onLifecycle<PackageVersionCreateReportProgress>(
+      PackageVersionEvents.create.enqueued,
+      forwardProgress,
     );
     const removePreserve = this.onLifecycle<{location: string; message: string}>(
       PackageVersionEvents.create['preserve-files'],
@@ -289,6 +300,7 @@ export default class PackageService {
       return result;
     } finally {
       removeProgress();
+      removeEnqueued();
       removePreserve();
     }
   }
@@ -786,6 +798,9 @@ export default class PackageService {
 
   /**
    * Register a Lifecycle event listener and return a removal function.
+   *
+   * Lifecycle can only drop all listeners of an event, so the others are
+   * re-registered — they belong to operations still running in parallel.
    */
   private onLifecycle<T>(event: string, handler: (data: T) => void): () => void {
     const wrapped = async (data: T): Promise<void> => {
@@ -793,7 +808,12 @@ export default class PackageService {
     };
 
     Lifecycle.getInstance().on(event, wrapped);
-    return () => Lifecycle.getInstance().removeAllListeners(event);
+    return () => {
+      const lifecycle = Lifecycle.getInstance();
+      const others = lifecycle.getListeners(event).filter(listener => listener !== wrapped);
+      lifecycle.removeAllListeners(event);
+      for (const listener of others) lifecycle.on(event, listener);
+    };
   }
 
   private async requireDevhubConnection(apiVersion?: string): Promise<Connection> {
