@@ -23,6 +23,8 @@ export interface PackageDependency {
 }
 
 export interface PackageDirectory {
+  /** Have Salesforce resolve indirect dependencies server-side (API 65.0+) */
+  calculateTransitiveDependencies?: boolean;
   default?: boolean;
   dependencies?: PackageDependency[];
   package: string;
@@ -121,6 +123,12 @@ export function toSalesforceProjectJson(definition: ProjectDefinition, options?:
           sfDeps.push({package: sfDepName, versionNumber: `${cleanVersion}.LATEST`});
         }
       }
+    }
+
+    // package.json only declares direct dependencies. Without this flag Salesforce
+    // expects the full flattened list and fails on the first missing indirect one.
+    if (sfDeps.length > 0 && !pkgDef.isOrgDependent) {
+      sfPkg.calculateTransitiveDependencies = true;
     }
 
     // Add managed deps as unversioned references

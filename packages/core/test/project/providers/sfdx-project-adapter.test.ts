@@ -255,6 +255,23 @@ describe('toSalesforceProjectJson', () => {
 // fromSalesforceProjectJson
 // ---------------------------------------------------------------------------
 
+describe('calculateTransitiveDependencies', () => {
+  const convert = (overrides: Record<string, unknown>) => toSalesforceProjectJson({
+    packages: [{
+      name: '@org/app', path: 'app', type: 'unlocked', version: '1.0.0', ...overrides,
+    }],
+  } as any, {dependencyPackageIds: {lib: '0HoBBBBBBBBBBBBB'}}).packageDirectories[0];
+
+  it('is set when the package has unlocked dependencies', () => {
+    expect(convert({dependencies: {'@org/lib': '^1.0.0'}}).calculateTransitiveDependencies).toBe(true);
+  });
+
+  it('is omitted without unlocked dependencies and for org-dependent packages', () => {
+    expect(convert({})).not.toHaveProperty('calculateTransitiveDependencies');
+    expect(convert({dependencies: {'@org/lib': '^1.0.0'}, isOrgDependent: true})).not.toHaveProperty('calculateTransitiveDependencies');
+  });
+});
+
 describe('fromSalesforceProjectJson', () => {
   it('maps packageDirectories to packages', () => {
     const result = fromSalesforceProjectJson(makeSfdxProjectJson());

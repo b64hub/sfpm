@@ -22,8 +22,17 @@ function printErrorDetails(errorDetails: ErrorDetail[], logPath: string | undefi
   if (remaining > 0) console.log(`  +${remaining} more — see full logs${logPath ? `: ${logPath}` : ''}`);
 }
 
+const onStepStart = ({packageName, step}: {packageName: string; step: string}) => {
+  console.log(`${packageName}: ${step}`);
+};
+
+const onLog = ({message, packageName}: {message: string; packageName: string}) => {
+  console.log(`${packageName}: ${message}`);
+};
+
 /**
- * Plain-mode renderer: one flat text line per package transition. No ink,
+ * Plain-mode renderer: one flat text line per package transition, step
+ * and progress message. No ink,
  * no color, no icons, no spinners — just what happened and how long it took.
  *
  * Subscribes directly to the same bus the ink bridge
@@ -53,17 +62,21 @@ export function renderOrchestratorPlain(bus: EventEmitter, options: RenderOrches
     if (status === 'failed') {
       console.log(`${packageName}: failed${detail ? ` — ${detail}` : ''}`);
       if (errorDetails?.length) printErrorDetails(errorDetails, options.logPath);
-    } else if (status === 'skipped') console.log(`${packageName}: skipped`);
+    } else if (status === 'skipped') console.log(`${packageName}: skipped${detail ? ` — ${detail}` : ''}`);
     else console.log(`${packageName}: done${elapsed}`);
   };
 
   bus.on('package:running', onRunning);
+  bus.on('package:log', onLog);
+  bus.on('step:start', onStepStart);
   bus.on('package:complete', onComplete);
   bus.on('orchestration:complete', onOrchestrationComplete);
 
   return {
     unmount() {
       bus.off('package:running', onRunning);
+      bus.off('package:log', onLog);
+      bus.off('step:start', onStepStart);
       bus.off('package:complete', onComplete);
       bus.off('orchestration:complete', onOrchestrationComplete);
     },

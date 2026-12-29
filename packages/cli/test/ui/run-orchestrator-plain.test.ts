@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import EventEmitter from 'node:events';
 
+import {attachBuildBridge} from '../../src/ui/adapters/build-event-bridge.js';
 import {renderOrchestratorPlain} from '../../src/ui/renderers/run-orchestrator-plain.js';
 
 describe('renderOrchestratorPlain', () => {
@@ -104,6 +105,35 @@ describe('renderOrchestratorPlain', () => {
     bus.emit('orchestration:complete', {success: false});
 
     expect(lines).to.deep.equal(['failed', 'Full logs: /tmp/run.log']);
+  });
+
+  it('logs steps, deduplicated create statuses, the new version ID, and skip reasons', () => {
+    const buildBus = new EventEmitter();
+    const orchestrationBus = new EventEmitter();
+    renderOrchestratorPlain(bus);
+    attachBuildBridge(buildBus as any, orchestrationBus as any, bus);
+
+    const packageName = 'pkg-a';
+    buildBus.emit('builder:start', {packageName});
+    buildBus.emit('create:start', {packageName, versionNumber: '0.2.10'});
+    buildBus.emit('create:progress', {packageName, status: 'Queued'});
+    buildBus.emit('create:progress', {packageName, status: 'Queued'});
+    buildBus.emit('create:progress', {packageName, status: 'VerifyingMetadata'});
+    buildBus.emit('create:complete', {packageName, packageVersionId: '04tXXX', versionNumber: '0.2.10.3'});
+    buildBus.emit('validate:queued', {packageName});
+    orchestrationBus.emit('package:complete', {packageName, success: true});
+    buildBus.emit('skip', {packageName: 'pkg-b', reason: 'already-released'});
+    orchestrationBus.emit('package:complete', {packageName: 'pkg-b', skipped: true, success: true});
+
+    expect(lines).to.deep.equal([
+      'pkg-a: build',
+      'pkg-a: creating package version 0.2.10',
+      'pkg-a: package version status: Queued',
+      'pkg-a: package version status: VerifyingMetadata',
+      'pkg-a: created package version 0.2.10.3 (04tXXX)',
+      'pkg-a: done',
+      'pkg-b: skipped — already-released',
+    ]);
   });
 
   it('does not print a "Full logs" line when orchestration succeeds', () => {

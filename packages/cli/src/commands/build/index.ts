@@ -148,7 +148,8 @@ export default class Build extends SfpmCommand {
 
     const isInk = resolved.mode !== 'json';
     const uiBus = isInk ? new EventEmitter() : undefined;
-    const validationBus = isInk ? new ValidationEventBus() : undefined;
+    // With --async the build ends once the version exists; the watcher owns validation.
+    const validationBus = isInk && !resolved.async ? new ValidationEventBus() : undefined;
 
     const {logger: pinoLogger, logPath} = this.createRunLogger(uiBus);
     const localValidator = this.initLocalValidator(projectConfig, resolved.validation, pinoLogger);
@@ -310,8 +311,8 @@ export default class Build extends SfpmCommand {
 
       inkInstance = undefined;
     } else {
-      // Non-ink path or async: unmount before handing off to the existing handler.
-      inkInstance?.unmount();
+      // Non-ink path or async: let the final state render before handing off to the existing handler.
+      await inkInstance?.waitUntilExit();
       inkInstance = undefined;
 
       await this.handleValidationResults(pendingValidations, buildFlags, logger)

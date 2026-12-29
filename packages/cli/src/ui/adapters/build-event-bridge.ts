@@ -29,6 +29,12 @@ export function attachBuildBridge(
   // to the final package:complete (which may fire from the validation bridge).
   const versionBuffer = new Map<string, string>();
 
+  // Why a package was skipped, carried through to its package:complete.
+  const skipReasons = new Map<string, string>();
+
+  // Last create status logged per package — polling repeats the same status every tick.
+  const lastCreateStatus = new Map<string, string>();
+
   // Packages that have emitted validate:queued — their terminal status is
   // deferred until the validation bus resolves them.
   const pendingValidation = new Set<string>();
@@ -47,7 +53,7 @@ export function attachBuildBridge(
   // Single source of truth for final package status — covers success/fail/skip.
   // For packages with pending validation, hold at 'validating' until the bus resolves.
   orchestrationBus.on('package:complete' as any, (e: any) => {
-    if (pendingValidation.has(e.packageName)) {
+    if (validationBus && pendingValidation.has(e.packageName)) {
       // Stay non-terminal: keep the package in the live area during validation.
       uiBus.emit('package:complete', {packageName: e.packageName, status: 'validating'});
       uiBus.emit('step:start', {packageName: e.packageName, step: 'validate'});
@@ -56,7 +62,7 @@ export function attachBuildBridge(
       const version = versionBuffer.get(e.packageName);
       versionBuffer.delete(e.packageName);
       uiBus.emit('package:complete', {
-        detail: e.error,
+        detail: e.error ?? skipReasons.get(e.packageName),
         errorDetails: e.errorDetails,
         meta: version ? {version} : undefined,
         packageName: e.packageName,
@@ -69,6 +75,10 @@ export function attachBuildBridge(
 
   buildBus.on('start' as any, (e: any) => {
     uiBus.emit('package:running', {packageName: e.packageName});
+  });
+
+  buildBus.on('skip' as any, (e: any) => {
+    skipReasons.set(e.packageName, e.reason);
   });
 
   // Buffer version for the final package:complete; track pending validation.
@@ -104,6 +114,27 @@ export function attachBuildBridge(
 
   buildBus.on('builder:complete' as any, (e: any) => {
     uiBus.emit('step:complete', {packageName: e.packageName, status: 'success', step: 'build'});
+  });
+
+  // Package version creation: the long part of an unlocked build. `step:update`
+  // drives the interactive row, `package:log` the plain renderer.
+  const reportCreate = (packageName: string, message: string) => {
+    uiBus.emit('step:update', {detail: message, packageName, step: 'build'});
+    uiBus.emit('package:log', {message, packageName});
+  };
+
+  buildBus.on('create:start' as any, (e: any) => {
+    reportCreate(e.packageName, `creating package version ${e.versionNumber}`);
+  });
+
+  buildBus.on('create:progress' as any, (e: any) => {
+    if (lastCreateStatus.get(e.packageName) === e.status) return;
+    lastCreateStatus.set(e.packageName, e.status);
+    reportCreate(e.packageName, `package version status: ${e.status}`);
+  });
+
+  buildBus.on('create:complete' as any, (e: any) => {
+    reportCreate(e.packageName, `created package version ${e.versionNumber} (${e.packageVersionId})`);
   });
 
   buildBus.on('hooks:start' as any, (e: any) => {
