@@ -71,6 +71,15 @@ describe('createNimbusValidator', () => {
     }));
   });
 
+  it.each(['nimbus version 1.2.3', 'renmy version 1.2.3', '1.2.3'])('accepts version output "%s"', async (stdout) => {
+    vi.mocked(resolveNimbusBinary).mockResolvedValue('/usr/bin/renmy');
+    vi.mocked(runNimbus).mockResolvedValue({ stdout, stderr: '', exitCode: 0, timedOut: false });
+
+    const availability = await createNimbusValidator(makeDeps()).checkAvailability(BASE_CTX);
+
+    expect(availability).toMatchObject({ available: true, compatible: true, version: '1.2.3' });
+  });
+
   it('version outside supportedVersionRange → status skipped with reason mentioning range', async () => {
     vi.mocked(resolveNimbusBinary).mockResolvedValue('/usr/bin/nimbus');
     vi.mocked(runNimbus).mockResolvedValue({

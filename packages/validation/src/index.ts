@@ -12,6 +12,10 @@ export type {BoundaryCheckResult, BoundaryViolation} from './boundary-check/find
 export {buildOwnershipIndex} from './boundary-check/metadata-ownership-index.js';
 export type {MetadataOwnership, PackageManifest} from './boundary-check/metadata-ownership-index.js';
 
+// ─── Tool-agnostic entry point ───────────────────────────────────────────────
+export {createLocalValidator} from './create-local-validator.js';
+export type {CreateLocalValidatorOptions} from './create-local-validator.js';
+
 export type {DependencyGraphProvider} from './types/dependency-graph.js';
 export type {ValidationContext} from './types/validation-context.js';
 // ─── Nimbus validation contracts ────────────────────────────────────────────

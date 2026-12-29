@@ -19,9 +19,8 @@ import {
   PoolOrg,
 } from '@b64hub/sfpm-orgs';
 import {createTracer} from '@b64hub/sfpm-telemetry';
-import {NimbusLocalValidator, NimbusValidationEventBus} from '@b64hub/sfpm-validation';
+import {createLocalValidator} from '@b64hub/sfpm-validation';
 import {AuthInfo, Org, OrgTypes} from '@salesforce/core';
-import path from 'node:path';
 
 import {createGitHubActionsLogger, GitHubActionsLogger} from './logger.js';
 import {type CachedOrgConnection, OrgCacheService} from './org-cache.js';
@@ -40,7 +39,7 @@ export interface ValidatePrOptions {
   devhubUsername?: string;
   /**
    * Validation mode (default: 'local'):
-   * - `'local'` — compile + dependency checks via the local nimbus validator
+   * - `'local'` — compile + dependency checks via the local validator
    *   only. No scratch org is fetched from the pool — nothing gets deployed
    *   anywhere. Fast, cheap, no pool org consumed.
    * - `'org'` — deploy + validate against a pooled scratch org. Unlocked
@@ -98,7 +97,7 @@ interface PendingValidationOutcome {
  *
  * Workflow:
  * 1. Resolve the PR number from the GitHub context
- * 2. `local` mode: build with the local nimbus validator only (compile +
+ * 2. `local` mode: build with the local validator only (compile +
  *    dependency checks) — no scratch org involved.
  *    `org` mode: restore/fetch a pooled scratch org, authenticate, then
  *    build + deploy against it. Unlocked packages are forced source-only.
@@ -158,10 +157,10 @@ export async function validatePr(options: ValidatePrOptions): Promise<ValidatePr
     lifecycle.use(hooks);
   }
 
-  // Local nimbus validator for compile + dependency checks. Used in both
+  // Local validator for compile + dependency checks. Used in both
   // modes ('local' relies on it entirely; 'org' still runs dependency checks
   // as a warn-only signal alongside org validation — see ValidationLevel).
-  const localValidator = createLocalValidator(projectConfig, logger);
+  const localValidator = createLocalValidator({logger, projectConfig});
 
   const orchestrator = BuildOrchestrator.create(
     projectConfig,
@@ -332,27 +331,6 @@ async function resolveScratchOrg(
   const scratchOrg = await Org.create({aliasOrUsername: connection.username});
 
   return {cacheHit, connection, scratchOrg};
-}
-
-// ============================================================================
-// Local nimbus validator (compile + dependency checks, both modes)
-// ============================================================================
-
-function createLocalValidator(projectConfig: ProjectDefinitionProvider, logger: GitHubActionsLogger): NimbusLocalValidator {
-  const manifests = projectConfig.getAllPackageDefinitions().map(def => ({
-    declaredDependencies: new Set(projectConfig.getDependencies(def.name).map(d => d.name)),
-    packageId: def.name,
-    packagePath: path.join(projectConfig.projectDir, def.path),
-  }));
-
-  return new NimbusLocalValidator(
-    {
-      config: {daemon: {autoStart: false, autoStop: true, enabled: false}},
-      eventBus: new NimbusValidationEventBus(),
-      logger,
-    },
-    manifests,
-  );
 }
 
 // ============================================================================

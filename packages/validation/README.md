@@ -1,12 +1,26 @@
 # @b64hub/sfpm-validation
 
-Local, best-effort validation for Salesforce package builds via the [Nimbus](https://github.com/nimbus-solution/nimbus) local Apex runtime.
+Local, best-effort validation for Salesforce package builds via a local Apex runtime. The only adapter today is for [Renmy](https://github.com/renmy-solutions/renmy), formerly Nimbus; the code still uses the old name.
 
 **Not a source of truth.** A real org deployment is the only authoritative signal. This package gives fast, cheap, local feedback — nothing more.
 
 ---
 
-## Wiring example
+## Usage
+
+Consumers use `createLocalValidator` and the `LocalValidator` port from `@b64hub/sfpm-core`, never a specific tool:
+
+```ts
+import {createLocalValidator} from '@b64hub/sfpm-validation';
+
+const validator = createLocalValidator({logger, projectConfig});
+```
+
+To support another tool, implement `LocalValidator` in `src/adapters/<tool>/` and select it in `src/create-local-validator.ts`.
+
+---
+
+## Wiring the Nimbus adapter directly
 
 ```ts
 import {
